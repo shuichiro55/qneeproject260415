@@ -105,7 +105,7 @@
                     </td></tr>
                   <tr>
                     <th width="24%" class="table-primary" style="text-align: left;">
-                      QPAY</th>                  
+                      Qneeペイ</th>                  
                     <td style="text-align: right;">
                       {% if applyUser.canApproveQpay %} 権限あり {% else %} 権限なし {% endif %}
                     </td>
@@ -115,13 +115,21 @@
               </table>
 
               <p></p>
-          
+
               <div class="d-flex justify-content-center">
+                <!--
                 <button type="submit" class="btn btn-outline-primary flex-grow-1 px-0 shadow"
                   name="next"
-                  value="ToRefuseUser_{{applyUser.id}}" >
+                  value="ToRefuseUser_{{applyUser.id}}"
+                  {% if applyUser.addStatus == -3 %} disabled {% endif %}>
                   否認　　</button> 
+                -->
 
+                <button type="button" class="btn btn-outline-primary flex-grow-1 px-0 shadow"
+                  data-bs-toggle="modal" data-bs-target="#rejectModal{{ applyUser.id }}"
+                  {% if applyUser.addStatus == -3 %} disabled {% endif %}>
+                  否認　　</button> 
+              
                 <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                   name="next"
                   value="ToEditPermission_{{applyUser.id}}" >
@@ -129,11 +137,73 @@
 
                 <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                   name="next"
-                  value="ToApproveUser_{{applyUser.id}}" >
+                  value="ToApproveUser_{{applyUser.id}}"
+                  {% if applyUser.addStatus == 3 %} disabled {% endif %}>
                   ② 承認　　</button> 
+                
               </div>
 
             </form>
+
+            <!-- Bootstrap モーダル本体 -->
+            <div class="modal fade" 
+              id="rejectModal{{ applyUser.id }}" tabindex="-1"
+              aria-labelledby="rejectModalLabel"
+              aria-hidden="true">
+
+              <div class="modal-dialog">
+                <div class="modal-content">
+
+                  <div class="modal-header">
+                    <h5 class="modal-title" id="rejectModalLabel">申請の否認</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+               
+                  <!-- DjangoのForm。アクションに処理用URLを指定 -->
+                  <form method="POST" action="{% url 'accounts:userAdd_buyer' %}"
+                    class="form-group rounded border border-top shadow"
+                    id="id_PostForm">
+                    {% csrf_token %}
+
+                    <div class="modal-body">
+                      <p>申請者に否認の理由を伝える場合、<br>チェックボックスのチェックと理由のご記載をお願いします。</p>
+
+                      <div class="mt-2 form-check">
+                        <input type="checkbox" class="form-check-input"
+                          id="id_reason_check_{{ applyUser.id }}"
+                          name="{{form.reason_check.name}}"
+                          value="checked"
+                          autocomplete="off"
+                          {% if form.reason_check.value == "checked" %} checked {% endif %}>
+                        
+                        <label class="form-check-label"
+                          for="id_reason_check_{{ applyUser.id }}">
+                            申請者に理由を伝える
+                        </label>
+                      </div> <!-- form-check -->
+                
+                      <span id="id_addition_reason_{{ applyUser.id }}" style="display:none;" data-bs-target="#recipientsModal">
+                        <div class="mt-3 mb-3">
+                          <label for="reason_message" class="form-label">
+                            否認理由 <span class="text-danger">*</span></label>
+                          <textarea class="form-control" rows="4"
+                            id="reason_message"
+                            name='{{form.reason_message.name}}'
+                            placeholder="否認の理由を記載"></textarea>
+                        </div>
+                      </span>
+                    </div> <!-- modal-body -->
+
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-outline-danger"
+                        data-bs-dismiss="modal">キャンセル</button>
+                      <button type="submit" class="btn btn-danger">否認を確定して通知</button>
+                    </div>
+                  </form>
+
+                </div> <!-- end modal-content -->
+              </div> <!-- end modal-dialog --> 
+            </div> <!-- end modal fade -->
 
           {% endif %}
 
@@ -206,7 +276,7 @@
                       </td></tr>
                     <tr>
                       <th width="24%" class="table-primary" style="text-align: left;">
-                        QPAY</th>                  
+                        Qneeペイ</th>                  
                       <td style="text-align: right;">
                         {% if applyUser.canApproveQpay %} 権限あり {% else %} 権限なし {% endif %}
                       </td>
@@ -218,19 +288,20 @@
 
                 <div class="d-flex justify-content-center pb-3">
 
-                  <button type="submit" class="btn btn-outline-primary flex-grow-1 px-0 shadow"
-                    name="next"
-                    value="ToRefuseUser_{{applyUser.id}}" >
+                  <button type="button" class="btn btn-outline-primary flex-grow-1 px-0 shadow"
+                    data-bs-toggle="modal" data-bs-target="#rejectModal2{{ applyUser.id }}"
+                    {% if applyUser.addStatus == -3 %} disabled {% endif %}>
                     否認　　</button>
 
-                    <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
+                  <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
                     value="ToEditPermission_{{applyUser.id}}" >
                     ① 権限編集</button>
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToApproveUser_{{applyUser.id}}" >
+                    value="ToApproveUser_{{applyUser.id}}"
+                    {% if applyUser.addStatus == 3 %} disabled {% endif %}>
                     ② 承認　　</button>
 
                 </div>
@@ -242,6 +313,72 @@
               {% endfor %}
 
             </form>
+
+            <!-- Bootstrap モーダル本体 -->
+            <div class="modal fade" 
+              id="rejectModal2{{ applyUser.id }}" tabindex="-1"
+              aria-labelledby="rejectModalLabel"
+              aria-hidden="true">
+
+              <div class="modal-dialog">
+                <div class="modal-content">
+
+                  <div class="modal-header">
+                    <h5 class="modal-title" id="rejectModalLabel">申請の否認</h5>
+                    <button type="button" class="btn-close"
+                      data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+               
+                  <!-- DjangoのForm。アクションに処理用URLを指定 -->
+                  <form method="POST" action="{% url 'accounts:userAdd_buyer' %}"
+                    class="form-group rounded border border-top shadow"
+                    id="id_PostForm">
+                    {% csrf_token %}
+
+                    <div class="modal-body">
+                      <p>申請者に否認の理由を伝える場合、
+                        <br>チェックボックスのチェックと理由のご記載をお願いします。</p>
+
+                      <div class="mt-2 form-check">
+                        <input type="checkbox" class="form-check-input"
+                          id="id_reason_check_{{ applyUser.id }}"
+                          name="{{form.reason_check.name}}"
+                          value="checked"
+                          autocomplete="off"
+                          {% if form.reason_check.value == "checked" %} checked {% endif %}>
+                        
+                        <label class="form-check-label"
+                          for="id_reason_check_{{ applyUser.id }}">
+                            申請者に理由を伝える
+                        </label>
+                
+                        <span id="id_addition_reason_{{ applyUser.id }}" style="display:none;" data-bs-target="#recipientsModal">
+                          <div class="mt-3 mb-3">
+                            <label for="reason_message" class="form-label">
+                              否認理由 <span class="text-danger">*</span></label>
+                            <textarea class="form-control" rows="4"
+                              id="reason_message"
+                              name='{{form.reason_message.name}}'
+                              placeholder="否認の理由を記載"></textarea>
+                          </div>
+                        </span>
+                      </div> <!-- form-check -->
+                    </div> <!-- modal-body -->
+
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">
+                        キャンセル</button>
+                      <button type="submit" class="btn btn-danger"
+                        name="next"
+                        value="ToRefuseUser_{{applyUser.id}}">否認を確定して通知</button>
+                    </div>
+                  </form>
+
+                </div> <!-- end modal-content -->
+              </div> <!-- end modal-dialog -->
+
+            </div> <!-- end modal fade -->
+
           {% endif %}
         
         {% else %}
@@ -264,17 +401,29 @@
   }
 </style>
 
+{% endblock %}
+
+
+{% block extrajs %}
+
 <script>
 
 document.addEventListener('DOMContentLoaded', function() {
 
   console.log('DOMContentLoaded in userAdd_buyer.html が認識されました');
 
-  document.getElementById('id_PostForm').addEventListener('submit', function() {
-    document.getElementById('loading').style.display = 'block';
-  });
+  // ローディング表示（要素が存在する場合のみ実行してエラーを防ぐ）
+  const postForm = document.getElementById('id_PostForm');
+  if (postForm) {
+    postForm.addEventListener('submit', function() {
+      const loadingEl = document.getElementById('loading');
+      if (loadingEl) loadingEl.style.display = 'block';
+    });
+  }
 
+  // ==========================================
   // 3秒後にメッセージを消す
+  // ==========================================
   setTimeout(function() {
     console.log('setTimeoutが認識されました');
 
@@ -290,14 +439,17 @@ document.addEventListener('DOMContentLoaded', function() {
   SwitchButtons.forEach(eachButton => {
     console.log('forEachに入りました');
 
-    if (eachButton.checked) {
-      eachButton.classList.add('active-underline');
-    } else {
-      eachButton.classList.remove('active-underline');
-    }
-  });
+    // 💡 修正：初期表示のときも、inputではなく対応する「label」を取得する
+    const eachLabel = document.querySelector(`label[for="${eachButton.id}"]`);
 
-  SwitchButtons.forEach(eachButton => {
+    // --- 初期表示の切り替え ---
+    if (eachButton.checked) {
+      eachLabel.classList.add('active-underline');
+    } else {
+      eachLabel.classList.remove('active-underline');
+    }
+
+    // --- 変更（クリック）時のイベントリスナー登録 ---
     eachButton.addEventListener('change', function(event) {
       const eventButton = event.target;
       const eventLabel = document.querySelector(`label[for="${eventButton.id}"]`);
@@ -309,6 +461,26 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   });
+
+
+  // 理由チェック用のチェックボックスのみを特定（IDが id_reason_check_ で始まるもの）
+  const reasonSwitches = document.querySelectorAll('input[id^="id_reason_check_"]');
+
+  reasonSwitches.forEach(eachButton => {
+    // 💡 ユーザーID（末尾の数値など）をID名から抽出
+    const userID = eachButton.id.replace('id_reason_check_', '');
+    const targetReasonArea = document.getElementById(`id_addition_reason_${userID}`);
+
+    // 表示・非表示を切り替える共通処理
+    const toggleDisplay = () => {
+      targetReasonArea.style.display = eachButton.checked ? 'block' : 'none';
+    };    
+
+    // 初期状態の反映と、変更時のイベント登録
+    toggleDisplay();
+    eachButton.addEventListener('change', toggleDisplay);
+  });
+
 });
 
 </script>

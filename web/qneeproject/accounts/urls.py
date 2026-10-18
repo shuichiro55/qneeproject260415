@@ -96,9 +96,9 @@ urlpatterns = [
   path('<int:user_id>/mypage_admin/', views.MyPageView_admin.as_view(), name='mypage_admin'),
   path('mypage_admin/', views.MyPageView_admin.as_view(), name='mypage_admin'),
 
-
-  path('contact_buyer/', views.ContactView_buyer.as_view(), name='contact_buyer'),  # 24/06/30追加
-  path('contact_seller/', views.ContactView_seller.as_view(), name='contact_seller'),  # 24/06/30追加
+  #path('contactUs_admin/', views.ContactUsView_admin.as_view(), name='contactUs_admin'),  # 26/10/12追加
+  #path('contact_buyer/', views.ContactView_buyer.as_view(), name='contact_buyer'),  # 24/06/30追加
+  #path('contact_seller/', views.ContactView_seller.as_view(), name='contact_seller'),  # 24/06/30追加
 
   # ★★ 260502 使っているのか確認して削除
   #path('<int:user_id>/infoEdit_buyer/', views.InfoEditView_buyer.as_view(), name='infoEdit_buyer'),  # 24/08/21追加

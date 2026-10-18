@@ -31,8 +31,10 @@ urlpatterns = [
     
     path('admin/', admin.site.urls),
 
-    path('', TemplateView.as_view(template_name="index/index_corporate.html"),name="index_corporate"), 
+    path('', TemplateView.as_view(template_name="index/index_corporate.html"),name="index_corporate"),
+
     path('accounts/', include('accounts.urls')),
+    path('contact/', include('contact.urls')),
     path('qpay/', include('qpay.urls')),
     path('send/', include('send.urls')),
     path('',include('contact.urls')),

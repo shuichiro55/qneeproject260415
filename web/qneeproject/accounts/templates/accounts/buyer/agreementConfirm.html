@@ -198,6 +198,7 @@ document.addEventListener('DOMContentLoaded', function() {
   // Submitボタンを押下後「しばらくお待ちください。」を表示する
   const postForm = document.getElementById('id_PostForm');
   if (postForm) {
+    console.log('id_PostFormが認識されました');
     postForm.addEventListener('submit', function() {
       const loadingEl = document.getElementById('loading');
       if (loadingEl) {

@@ -5,15 +5,36 @@
 
   <!-- START NAVBAR -->
   <nav id="navbar"
-    class="navbar navbar-expand-lg fixed-top sticky pt-0 pb-1 shadow-sm"> <!-- min-vw-100 -->
+    class="navbar navbar-expand-lg fixed-top sticky pt-0 pb-1 shadow-sm">
  
     <div class="container-fluid">
 
-      <a class="navbar-brand mt-1 ms-3" href="/">
-        <img src="{% static 'images/logo_text_lovebird.png' %}" alt="" height="60">
-      </a>
+      <a class="navbar-brand d-lg-none mt-1" href="/">
+        <img src="{% static 'images/logo_text.png' %}" alt="" height="60"></a>
 
-      <button class="navbar-toggler pt-3 pb-3" type="button"
+      <a class="navbar-brand d-none d-lg-block mt-1 ms-3" href="/">
+        <img src="{% static 'images/logo_text_lovebird.png' %}" alt="" height="60"></a>
+
+        
+      <!-- ナビバー真ん中のログイン・ログアウトボタン -->
+      <div class="d-lg-none px-0 pt-3">
+        <div class="d-flex justify-content-center px-0 text-center gap-4">
+          <a href="{% url 'accounts:login_buyer' %}"
+            class="btn btn-outline-primary double-outline-btn px-3" role="button"
+            style="line-height:13px; font-size:0.6em;"
+            data-bs-toggle="tooltip" data-bs-placement="bottom" title="">
+            <b>パートナーログイン</b></a>
+              
+          <a href="{% url 'accounts:logout_buyer' %}"
+            class="btn btn-outline-primary double-outline-btn px-2" role="button"
+            style="line-height:13px; font-size:0.6em;"
+            data-bs-toggle="tooltip" data-bs-placement="bottom" title="">
+            <b>ログアウト</b></a>
+        </div> <!-- end d-flex -->
+      </div> <!-- ナビバー真ん中のログイン・ログアウトボタン -->
+
+
+      <button class="navbar-toggler pt-3" type="button"
         data-bs-toggle="collapse"
         data-bs-target="#navbarContent"
         aria-controls="navbarContent"
@@ -21,38 +42,20 @@
         aria-label="Toggle navigation">
 
         <!-- area-expanded="false"は、関連する要素（下記のnavbar）が閉じていることを意味する？-->
-        <i class="mdi mdi-menu text-secondary py-0 me-5" style="font-size:1.55em;"></i>
+        <i class="mdi mdi-menu text-secondary py-0"
+          style="font-size:2.2em;"></i>
       </button>
 
       <!-- 「navbar-expand-lg」によりlg以上の場合は、初めから表示される-->
       <!-- これが表示されるとボタンは表示されない-->
-      <div class="collapse navbar-collapse justify-content-start" id="navbarContent">
+      <div class="collapse navbar-collapse justify-content-center" id="navbarContent">
 
-        <div
-          class="d-block d-lg-none rounded-2 mt-2 mx-2"
+        <div class="d-lg-none rounded-2 mt-2 mx-2"
           style="background-color:rgba(241, 236, 236, 0.95) !important;">
 
           <ul class="navbar-nav" id="navbar-navlist">
          
             <div class="row">
-              <div class="col-6 col-sm-3">
-                <div class="d-flex justify-content-center">
-                <li class="nav-item">
-                  <a class="nav-link px-0"
-                    href="{% url 'accounts:login_buyer' %}">
-                    ログイン</a>
-                </li>
-                </div>
-              </div>
-
-              <div class="col-6 col-sm-3">
-                <div class="d-flex justify-content-center">
-                <li class="nav-item">
-                  <a class="nav-link px-0" href="{% url 'accounts:logout_buyer' %}">
-                    ログアウト</a>
-                </li>
-                </div>
-              </div>
 
               <div class="col-6 col-sm-3">
                 <div class="d-flex justify-content-center">
@@ -67,7 +70,7 @@
                 <div class="d-flex justify-content-center">
                 <li class="nav-item">
                   <a class="nav-link px-0"
-                    href="{% url 'accounts:contact_buyer' %}">
+                    href="{% url 'contact:contact_buyer' %}">
                     問い合わせ</a>
                 </li>
                 </div>
@@ -79,22 +82,9 @@
         </div>
 
 
-        <div class="d-none d-lg-block w-100 ms-5 ps-5">
+        <div class="d-none d-lg-block">
 
-          <ul class="navbar-nav" id="navbar-navlist">
-
-            <li class="nav-item dropdown">
-              <a class="nav-link pt-4 pb-4" href="#" id="navbarDropdown" role="button"
-                data-bs-toggle="dropdown" aria-expanded="false">
-                ログイン・ログアウト
-                <i class="mdi mdi-arrow-down-circle" style="font-size:1em"></i>
-              </a>
-              
-              <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
-                <li><a class="nav-link" href="{% url 'accounts:login_buyer' %}">ログイン</a></li>
-                <li><a class="nav-link" href="{% url 'accounts:logout_buyer' %}">ログアウト</a></li>
-              </ul>
-            </li>
+          <ul class="navbar-nav gap-5" id="navbar-navlist">
 
             <li class="nav-item">
               <a class="nav-link pt-4 pb-4" href="#faq">FAQ</a>
@@ -102,14 +92,30 @@
             
             <li class="nav-item">
               <a class="nav-link pt-4 pb-4"
-                href="{% url 'accounts:contact_buyer' %}">お問合わせ</a>
+                href="{% url 'contact:contact_buyer' %}">パートナー用のお問合わせ</a>
             </li>
 
           </ul> <!--end ul navbar-nav-->
-
         </div> <!-- end d-none -->
 
       </div> <!--end collapse-->
+
+      <!-- 右上のログイン・ログアウトボタン -->
+      <div class="d-none d-lg-block">
+        <div class="d-flex justify-content-center mx-4 text-center gap-4">
+          <a href="{% url 'accounts:login_buyer' %}"
+            class="btn btn-outline-primary double-outline-btn px-3" role="button"
+            style="line-height:13px; font-size:0.7em;"
+            data-bs-toggle="tooltip" data-bs-placement="bottom" title="">
+            <b>パートナーログイン</b></a>
+              
+          <a href="{% url 'accounts:logout_buyer' %}"
+            class="btn btn-outline-primary double-outline-btn px-2" role="button"
+            style="line-height:13px; font-size:0.7em;"
+            data-bs-toggle="tooltip" data-bs-placement="bottom" title="">
+            <b>ログアウト</b></a>
+        </div> <!-- end d-flex -->
+      </div> <!-- 右上のログイン・ログアウトボタン -->
 
     </div> <!--end container-->
   </nav> <!-- END NAVBAR -->

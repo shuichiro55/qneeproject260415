@@ -1,0 +1,190 @@
+document.addEventListener('DOMContentLoaded', function() {
+
+  console.log('DOMContentLoaded in userAdd_buyer.html が認識されました');
+
+  // ローディング表示（要素が存在する場合のみ実行してエラーを防ぐ）
+  const postForm = document.getElementById('id_PostForm');
+  if (postForm) {
+    postForm.addEventListener('submit', function() {
+      const loadingEl = document.getElementById('loading');
+      if (loadingEl) loadingEl.style.display = 'block';
+    });
+  }
+
+  // ==========================================
+  // 2. 3秒後にメッセージを消す
+  // ==========================================
+  setTimeout(function() {
+    console.log('setTimeoutが認識されました');
+
+    var messages = document.querySelectorAll('.messages div');
+    messages.forEach(function(message) {
+      message.style.display = 'none';
+    });
+  }, 3000); // 3000ミリ秒 = 3秒
+
+
+  const SwitchButtons = document.querySelectorAll('input[type="checkbox"]'); // チェックボックスをすべて取得
+
+  SwitchButtons.forEach(eachButton => {
+    console.log('forEachに入りました');
+
+    if (eachButton.checked) {
+      eachButton.classList.add('active-underline');
+    } else {
+      eachButton.classList.remove('active-underline');
+    }
+  });
+
+  SwitchButtons.forEach(eachButton => {
+    eachButton.addEventListener('change', function(event) {
+      const eventButton = event.target;
+      const eventLabel = document.querySelector(`label[for="${eventButton.id}"]`);
+
+      if (eventButton.checked) {
+        eventLabel.classList.add('active-underline');
+      } else {
+        eventLabel.classList.remove('active-underline');
+      }
+    });
+  });
+
+
+  const check = document.getElementById('id_reason_check');
+  const reasonArea = document.getElementById('id_addition_reason');
+    
+  if (check && reasonArea) {
+    // 表示・非表示を切り替える共通処理
+    const toggleDisplay = () => {
+      reasonArea.style.display = check.checked ? 'block' : 'none';
+    };
+
+    // 初期状態の反映と、変更時のイベント登録
+    toggleDisplay();
+    check.addEventListener('change', toggleDisplay);
+  }
+
+});
+
+
+<div class="modal fade" id="rejectModal{{ applyUser.id }}" tabindex="-1" aria-labelledby="rejectModalLabel{{ applyUser.id }}" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content rounded border border-top shadow">
+      
+      <!-- 💡 formをmodal-contentのすぐ中に入れ、すべての要素を包みます -->
+      <form method="POST" action="{% url 'accounts:userAdd_buyer' %}" id="id_PostForm_{{ applyUser.id }}">
+        {% csrf_token %}
+        
+        <!-- モーダルヘッダー -->
+        <div class="modal-header">
+          <h5 class="modal-title" id="rejectModalLabel{{ applyUser.id }}">申請の否認</h5>
+          <!-- 修正：data-bs-dismiss="modal" に修正 -->
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <!-- モーダルボディー -->
+        <div class="modal-body">
+          <p>申請者に否認の理由を伝える場合、<br>チェックボックスのチェックと理由のご記載をお願いします。</p>
+          
+          <div class="mt-2 form-check">
+            <!-- 修正：重複を防ぐためIDにユーザーIDを付与 -->
+            <input type="checkbox" class="form-check-input" id="id_reason_check_{{ applyUser.id }}" name="{{ form.reason_check.name }}" value="checked" autocomplete="off" {% if form.reason_check.value == "checked" %} checked {% endif %}>
+            <label class="form-check-label" for="id_reason_check_{{ applyUser.id }}">
+              申請者に理由を伝える
+            </label>
+          </div>
+
+          <!-- 修正：重複を防ぐためIDにユーザーIDを付与 -->
+          <span id="id_addition_reason_{{ applyUser.id }}" style="display:none;">
+            <div class="mt-3 mb-3">
+              <label for="reason_message_{{ applyUser.id }}" class="form-label">否認理由 <span class="text-danger">*</span></label>
+              <textarea class="form-control" rows="4" id="reason_message_{{ applyUser.id }}" name="{{ form.reason_message.name }}" placeholder="否認の理由を記載"></textarea>
+            </div>
+          </span>
+        </div>
+
+        <!-- モーダルフッター -->
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">キャンセル</button>
+          <button type="submit" class="btn btn-danger">否認を確定して通知</button>
+        </div>
+
+      </form> <!-- /form -->
+
+    </div>
+  </div>
+</div>
+
+
+from django.db import models
+from django.conf import settings
+
+class UserStatusLog(models.Model):
+    """ユーザーの参加否認・退会などの状態を記録するモデル"""
+
+    class StatusChoices(models.TextChoices):
+        JOINED = 'joined', '参加承認'
+        ADDED = 'added', '追加承認'
+        REJECTED = 'rejected', '参加否認'
+        WITHDRAWN = 'withdrawn', '退会'
+
+    # ユーザーとの紐付け（退会・否認後もログを残すため、SET_NULLやPROTECTを推奨）
+    # Custom Userモデルを使用している場合は settings.AUTH_USER_MODEL を指定
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='status_logs',
+        verbose_name='ユーザー'
+    )
+
+    # ユーザーが削除された場合でも、当時の情報を残すためのバックアップフィールド
+    username_backup = models.CharField('当時のユーザー名/メールアドレス', max_length=150, blank=True)
+
+    # アクションの種類（否認か、退会か）
+    status_type = models.CharField('状態タイプ', max_length=20, choices=StatusChoices.choices)
+
+    # 理由（否認理由や、退会アンケートの理由など）
+    reason = models.TextField('理由・備考', blank=True, null=True)
+
+    # 誰が操作したか（退会は本人、否認は管理者など）
+    by_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='triggered_logs',
+        verbose_name='操作実行者'
+    )
+
+    # 記録日時
+    created_at = models.DateTimeField('記録日時', auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'ユーザー状態履歴'
+        verbose_name_plural = 'ユーザー状態履歴'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.username_backup or self.user} - {self.get_status_type_display()} ({self.created_at})"
+
+
+# 否認処理のViewやロジック内
+UserStatusLog.objects.create(
+    user=pending_user, # 申請中のユーザーオブジェクト
+    username_backup=pending_user.email, # または username
+    status_type=UserStatusLog.StatusChoices.REJECTED,
+    reason="利用規約に合致しないアカウントのため",
+    by_user=request.user # 操作した管理者
+)
+# この後、必要に応じて pending_user.delete() などを行う
+
+# 退会処理のViewやロジック内
+UserStatusLog.objects.create(
+    user=request.user,
+    username_backup=request.user.email,
+    status_type=UserStatusLog.StatusChoices.WITHDRAWN,
+    reason=request.POST.get('withdrawal_reason', ''), # 退会フォームの理由など
+    by_user=request.user # 本人
+)

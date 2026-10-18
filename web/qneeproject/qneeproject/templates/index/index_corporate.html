@@ -4,11 +4,13 @@
 
 {% block home %}
 
+
 <!--START HOME-->
 <section class="home-slider position-relative" id="home">
 
   <div id="qneeCarousel" class="carousel slide h-100" data-bs-ride="carousel">
-  
+
+
     <!-- インジケーター（ページネーション） -->
     <div class="carousel-indicators" style="bottom: 7px;">
       <button type="button" data-bs-target="#qneeCarousel" data-bs-slide-to="0"
@@ -19,12 +21,13 @@
         aria-label="Slide 3"></button>
     </div>
 
-    <!-- スライドする画像 -->
+    <!-- スライドする画像１ -->
     <div class="carousel-inner h-100">
 
       <div class="carousel-item active vh-100" data-bs-interval="5000">
 
-        <img src='static/images/home/bg-home3-1.jpg'
+        <!-- <img src='static/images/home/bg-home3-1.jpg' -->
+        <img src="{% static 'images/home/bg-home3-1.jpg' %}"
           class="d-block w-100 h-100"
           loading="eager" decoding="sync"
           style="object-fit:cover;"
@@ -93,9 +96,10 @@
       </div> <!-- end carousel item -->
 
 
+      <!-- スライドする画像２ -->
       <div class="carousel-item vh-100" data-bs-interval="5000">
 
-        <img src='static/images/home/bg-home3-2.jpg'
+        <img src="{% static '/images/home/bg-home3-2.jpg' %}"
           class="d-block w-100 h-100"
           loading="eager" decoding="sync"
           style="object-fit:cover;"
@@ -168,9 +172,10 @@
       </div> <!-- end carousel-item -->
 
 
+      <!-- スライドする画像３ -->
       <div class="carousel-item vh-100" data-bs-interval="5000">
 
-        <img src='static/images/home/bg-home3-3.jpg'
+        <img src="{% static 'images/home/bg-home3-3.jpg' %}"
           class="d-block w-100 h-100"
           loading="eager" decoding="sync"
           style="object-fit:cover;"
@@ -263,6 +268,7 @@
 
   </div> <!-- carousel slide -->
 
+
 </section> <!--end home-->
 
 
@@ -303,3 +309,17 @@
 {% endblock %}
 
 {% endblock home %}
+
+
+{% block extrajs %}
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+
+});
+
+</script>
+
+{% endblock %}

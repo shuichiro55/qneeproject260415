@@ -165,6 +165,7 @@ class BankAccount(models.Model):
 """ ユーザーが参加する場合の承認ステータス """
 """ パートナーの一人目の承認はQneeが行い、二人目以降はパートナーの権限者が行う """
 """ ゲスト一人目の承認はパートナーが行い、二人目はゲスト内で行う """
+
 class AddStatus(models.IntegerChoices):
 
   """ 承認された参加者かを判定するフラグ """
@@ -444,3 +445,5 @@ class CorpInfo(models.Model):
 
   def __str__(self):
     return f'{self.entityname}'
+
+

@@ -1,15 +1,21 @@
 {% load static %}
+{% load bootstrap_icons %}
 
 {% block features %}
 <!-- START FEATURES -->
-<section class="section bg-light" id="features">
+<section class="section authentication-bg3" id="features">
   <div class="container">
     <div class="row justify-content-center">
       <div class="col-lg-6">
-        <div class="text-center mb-5">
-          <h3>サービス・メニュー</h3>
-          <p class="text-muted"> 私たちのサービスは「まずはご利用いただく」をモットーに、
-            費用負担も少なく簡単な操作でご利用いただくことを目指したサービスです。</p>
+
+        <div class="d-flex justify-content-center mt-5">
+          <span class="">{% bs_icon 'list-stars' color='cornflowerblue' size='2.7em' %}</span>
+          <h3 class="ms-4">サービス・メニュー</h3>
+        </div>
+
+        <div class="text-center mt-3">
+          <p class="text-muted"> 私たちのサービスは「まずはご利用いただく」をモットーに、<br>
+            低コスト・簡単な操作でご利用いただくことを目指したサービスです。</p>
         </div>
       </div> <!--end col-->
     </div> <!--end row-->
@@ -22,36 +28,48 @@
               <i class="mdi mdi-cash"></i>
             </div>
             <div class="mt-4">
-              <h6 class="mb-3 fs-20">Qnee Pay</h6>
+              <h6 class="mb-3 fs-20">Qneeペイ</h6>
               <p class="text-muted"> 支払日が決まっている報酬を、<br>
                 発注元に代わってQneeが先払い</p>
             </div>
+            <!--
             <div class="feature-link">
-              <a href="#" class="text-primary text-decoration-underline">商品内容ご案内
-                <i class="mdi mdi-arrow-right"></i></a>
+              <a href="#" class="text-primary text-decoration-underline">商品内容ご案内</a>
+            </div>
+            -->
+
+            <div class="feature-link">
+              <!-- href="#" を変更し、モーダルを紐付ける属性を追加 -->
+              <a href="javascript:void(0);" class="text-primary text-decoration-underline"
+                data-bs-toggle="modal" data-bs-target="#qneePayModal">
+                商品内容ご案内 <i class="mdi mdi-arrow-right"></i>
+              </a>
             </div>
           </div> <!--end card-body-->
         </div> <!--end feature-box-->
       </div> <!--end col-->
 
-      <div class="col-lg-4 col-md-6">
-        <div class="feature-box card border-0 mt-3">
-          <div class="card-body">
-            <div class="feature-icon mx-auto">
-              <i class="mdi mdi-receipt"></i>
+      <!-- メッセージを表示するモーダルの本体（テンプレートの最下部などに追加） -->
+      <div class="modal fade" id="qneePayModal" tabindex="-1" aria-labelledby="qneePayModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="qneePayModalLabel">Qneeペイのご案内</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="mt-4">
-              <h6 class="mb-3 fs-20"> 請求書・明細発行</h6>
-              <p class="text-muted"> 加盟店に代わりオンライン上で<br>
-                必要な書類を発行</p>
+            <div class="modal-body">
+              <!-- ここに表示したいメッセージを記述 -->
+              <p>上方にスクロールして「仕事を受注者の方」
+                又は「仕事を発注者の方」のボタンを押してください。</p>
             </div>
-            <div class="feature-link">
-              <a href="#" class="text-primary text-decoration-underline">ご利用開始まで
-                <i class="mdi mdi-arrow-right"></i></a>
+            <div class="modal-content-footer p-3 text-end">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">閉じる</button>
             </div>
-          </div> <!--end card-body-->
-        </div> <!--end feature-box-->
-      </div> <!--end col-->
+
+          </div>
+        </div>
+      </div>
 
       <div class="col-lg-4 col-md-6">
         <div class="feature-box card border-0 mt-3">
@@ -60,17 +78,34 @@
               <i class="mdi mdi-file"></i>
             </div>
             <div class="mt-4">
-              <h6 class="mb-3 fs-20">契約締結・管理</h6>
-              <p class="text-muted">ご利用者と発注元との契約を<br>
+              <h6 class="mb-3 fs-20">Qneeケイヤク</h6>
+              <p class="text-muted">発注者と受注者の契約について<br>
                 オンライン上でを締結し、管理</p>
             </div>
             <div class="feature-link">
-              <a href="#" class="text-primary text-decoration-underline">ご利用開始まで
-                <i class="mdi mdi-arrow-right"></i></a>
+              <a href="#" class="text-primary text-decoration-underline" disabled>準備中</a>
             </div>
           </div> <!--end card-body-->
         </div> <!--end feature-box-->
       </div> <!--end col-->
+      <div class="col-lg-4 col-md-6">
+        <div class="feature-box card border-0 mt-3">
+          <div class="card-body">
+            <div class="feature-icon mx-auto">
+              <i class="mdi mdi-receipt"></i>
+            </div>
+            <div class="mt-4">
+              <h6 class="mb-3 fs-20">Qneeハッコー</h6>
+              <p class="text-muted">パートナーがオンライン上で<br>
+                必要な書類を発行</p>
+            </div>
+            <div class="feature-link">
+              <a href="#" class="text-primary text-decoration-underline" disabled>準備中</a>
+            </div>
+          </div> <!--end card-body-->
+        </div> <!--end feature-box-->
+      </div> <!--end col-->
+
 
       <!--
       <div class="col-lg-4 col-md-6">
@@ -137,5 +172,34 @@
     </div> <!--end row-->
   </div> <!--end container-->
 </section> <!-- END FEATURES -->
+
+{% endblock %}
+
+
+{% block extrajs %}
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  document.getElementById('qneePayModal').addEventListener('hidden.bs.modal', function () {
+
+    // 1. 移動先である id="navbar" の要素を取得
+    const targetEl = document.getElementById('home');
+  
+    if (targetEl) {
+      // 2. その要素の位置までスムーズにスクロールさせる
+      targetEl.scrollIntoView({
+        behavior: 'smooth', // 枠がつっかえずに、するすると動くアニメーション
+        block: 'start'      // 要素の「上端」が画面のてっぺんに来るように合わせる
+      });
+    }
+  });
+
+
+});
+
+
+</script>
 
 {% endblock %}

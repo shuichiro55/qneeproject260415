@@ -209,11 +209,11 @@
                     <span class="btn-text">差戻</span>
                   </button>
 
-                  <button type="submit" 
+                  <button type="submit"
                     class="btn btn-primary p-2 w-100 ms-1"
                     name="actionBtn"
                     value="ToApproveQpay"
-                    {% if tx.txStatus == 2 %}disabled{% endif %}>
+                    {% if tx.txStatus == 2 or tx.txStatus == 3 %} disabled {% endif %}>
 
                     <span class="btn-text">
                       <i class="bi bi-hand-thumbs-up-fill" style="font-size:1.4em; color:deeppink"></i>
@@ -224,7 +224,7 @@
                     class="btn btn-primary p-2 w-100 ms-1"
                     name="actionBtn"
                     value="ToRejectQpay"
-                    {% if tx.txStatus == 2 %}disabled{% endif %}>
+                    {% if tx.txStatus == 2 or tx.txStatus < 0 %} disabled {% endif %}>
                     <span class="btn-text">否認</span>
                   </button>
                 </div> <!-- btn-group d-flex -->

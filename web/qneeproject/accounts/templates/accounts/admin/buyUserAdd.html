@@ -155,17 +155,19 @@
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 shadow"
                     name="next"
-                    value="ToEditPermission_{{applyUser.id}}" >
+                    value="ToEditPermission_{{applyUser.id}}">
                     ① 権限編集</button>
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToApproveUser_{{applyUser.id}}" >
+                    value="ToApproveUser_{{applyUser.id}}"
+                    {% if applyUser.addStatus == 3 %} disabled {% endif %}>
                     ② 承認　　</button>
 
                   <button type="submit" class="btn btn-outline-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToRefuseUser_{{applyUser.id}}" >
+                    value="ToRefuseUser_{{applyUser.id}}"
+                    {% if applyUser.addStatus == -3 %} disabled {% endif %}>
                     否認　　</button> 
  
                 </div>
@@ -280,17 +282,19 @@
 
                   <button type="submit" class="btn btn-outline-primary flex-grow-1 px-0 shadow"
                     name="next"
-                    value="ToRefuseUser_{{applyUser.id}}" >
-                    否認　　</button>  
+                    value="ToRefuseUser_{{applyUser.id}}"
+                    {% if applyUser.addStatus == -3 %} disabled {% endif %}>
+                    否認　　</button>
 
                     <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToEditPermission_{{applyUser.id}}" >
+                    value="ToEditPermission_{{applyUser.id}}">
                     ① 権限編集</button>
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToApproveUser_{{applyUser.id}}" >
+                    value="ToApproveUser_{{applyUser.id}}"
+                    {% if applyUser.addStatus == 3 %} disabled {% endif %}>
                     ② 承認　　</button>
 
 

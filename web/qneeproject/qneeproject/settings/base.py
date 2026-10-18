@@ -36,14 +36,15 @@ INSTALLED_APPS = [
   'django.contrib.sessions',
   'django.contrib.messages',
   'django.contrib.staticfiles',
+  
   'accounts.apps.AccountsConfig',
+  'contact.apps.ContactConfig',
   'qpay.apps.QpayConfig',
   'send.apps.SendConfig',
 
   'django_bootstrap5',
   'django_bootstrap_icons',
   'django.contrib.humanize',
-  'contact',
   'django_celery_beat', # 260328に追加（celery, django-celery-beat, redisをinstall）
   #'django.contrib.sites',
   #'allauth',

@@ -1,5 +1,6 @@
 from django import forms
-from django.db import models
+#from django.db import models
+
 from django.contrib.auth.forms import \
   AuthenticationForm, UserCreationForm, PasswordChangeForm, SetPasswordForm
 from .models import CustomUser, LegalEntity, BankAccount, CorpInfo
@@ -733,28 +734,6 @@ class PermissionUpdateForm_seller(forms.Form):
     #for field in self.fields.values():
     #  field.widget.attrs['class'] = 'form-check form-switch'
 
-# 24/06/30作成
-class ContactForm(forms.Form):
-
-  personname = forms.CharField(label='お名前')
-  email = forms.EmailField(label='メールアドレス')
-  title = forms.CharField(label='件名')
-  message = forms.CharField(label='メッセージ', widget=forms.Textarea)
-
-  def __init__(self, *args, **kwargs):
-    super().__init__(*args, **kwargs)
-    #self.fields['personname'].widget.attrs['placeholder'] = 'お名前をご入力してください。'
-    self.fields['personname'].widget.attrs['class'] = 'form-control'
-
-    #self.fields['email'].widget.attrs['placeholder'] = 'メールアドレスをご入力してください。'
-    self.fields['email'].widget.attrs['class'] = 'form-control'
-
-    #self.fields['title'].widget.attrs['placeholder'] = 'タイトルをご入力してください。'
-    self.fields['title'].widget.attrs['class'] = 'form-control'
-
-    #self.fields['message'].widget.attrs['placeholder'] = 'メッセージををご入力してください。'
-    self.fields['message'].widget.attrs['class'] = 'form-control'
-
 
 class BankSelectForm(forms.Form):
 
@@ -1303,6 +1282,7 @@ class SendbackInfoForm_corpInfo(forms.Form):
     return unicodedata.normalize('NFKC', reason_radio)
 
   def clean_reason_text(self):
+    reason_text = self.cleaned_data['reason_text']
     print(f'self.cleaned_data[reason_text]={reason_text} (clean_reason_text in SendbackInfoForm_corpInfo)')
     if self.cleaned_data['reason_radio'] == 'その他':
       if reason_text is None or reason_text != '':
@@ -1314,3 +1294,32 @@ class SendbackInfoForm_corpInfo(forms.Form):
     message = self.cleaned_data['message']
     print(f'self.cleaned_data[message]={message} (clean_message in SendbackInfoForm_corpInfo)')
     return unicodedata.normalize('NFKC', message)
+
+
+import unicodedata
+from django import forms
+
+class JudgeReasonForm(forms.Form):  # クラス名は一般的に大文字開始が推奨されます
+
+  reason_check = forms.BooleanField( # BooleanField に変更
+    label="理由伝達フラグ",
+    widget=forms.CheckboxInput,     # CheckboxInput に変更（デフォルトなので省略も可）
+    required=False,
+  )
+
+  reason_message = forms.CharField(
+    max_length=200,
+    widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3}), # スタイル調整
+    required=False,
+    label="メッセージ"
+  )
+
+  #def clean_reason_check(self):  # ブール型なのでチェック不要
+  #  reason_check = self.cleaned_data.get('reason_check')
+  #  print(f'self.cleaned_data[reason_check]={reason_check} (clean_reason_check)')           
+  #  return unicodedata.normalize('NFKC', reason_check)
+
+  def clean_reason_message(self):
+    reason_message = self.cleaned_data.get('reason_message', '')
+    print(f'self.cleaned_data[reason_message]={reason_message} (clean_reason_message)')
+    return unicodedata.normalize('NFKC', reason_message)

@@ -20,6 +20,15 @@
     {% endif %}
     -->
 
+    <div id="loading">
+      <div class="spinner-border text-primary"
+        style="width: 3rem; height: 3rem;"
+        role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <p class="mt-5">処理中です... しばらくお待ちください</p>
+    </div>
+
     <div class ="row justify-content-center mt-2">
       <div class="col-10">
         <div class="progress mt-1 mb-1" style="height: 14px" >
@@ -58,7 +67,7 @@
             <div class="text-black-50 mb-0">あなたのメールアドレスに本登録のご案内いたします。</div>
           </div>
 
-          <form method="POST">
+          <form method="POST" id="id_PostForm">
             {% csrf_token %}
         
              <!--{{ form.non_field_errors }} -->
@@ -100,7 +109,8 @@
             {% endif %}
             <hr>
 
-            <button type="submit" class="btn btn-primary w-100 shadow" >本登録URLを送付</button>
+            <button type="submit" class="btn btn-primary w-100 shadow">
+              本登録URLを送付</button>
             <input type="hidden" name="next" value="{{ next }}" />
 
           </form>
@@ -134,6 +144,10 @@
 document.addEventListener('DOMContentLoaded', function() {
 
   console.log('DOMContentLoaded in userAdd_buyer.html が認識されました');
+
+  document.getElementById('id_PostForm').addEventListener('submit', function() {
+    document.getElementById('loading').style.display = 'block';
+  });
 
   // 3秒後にメッセージを消す
   setTimeout(function() {

@@ -22,20 +22,18 @@ from .form import \
   EntitySetForm_buyer, EntityCreateForm_buyer, PermissionUpdateForm_buyer,\
   EntitySetForm_seller, EntityCreateForm_seller, PermissionUpdateForm_seller,\
   PermissionUpdateForm_admin, \
-  MyPageForm_buyer, MyPageForm_seller, \
-  ContactForm, BankSelectForm, BankAccountForm, \
+  BankSelectForm, BankAccountForm, \
   AgreementConfirmForm_buyer, AgreementConfirmForm_seller, \
   MyPasswordChangeForm, ProfileEditForm_buyer, ProfileEditForm1_seller, ProfileEditForm2_seller, \
-  InfoEvidenceForm, SendbackInfoForm_corpInfo
+  InfoEvidenceForm, SendbackInfoForm_corpInfo, JudgeReasonForm
 
-from qpay.form import TxCreateForm, TxApproveForm_buyer
 
 from django.contrib.sites.shortcuts import get_current_site
 from django.template.loader import render_to_string
 from django.core.signing import dumps, loads, BadSignature, SignatureExpired
 from django.http import HttpResponseBadRequest, HttpResponseRedirect, HttpResponseNotAllowed
 
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 
 from django.contrib import messages
 from django.core.mail import EmailMessage
@@ -2079,6 +2077,7 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
       context = {
         'loginUser': loginUser,
         'applyUsers': applyUsers,
+        'form': JudgeReasonForm()
       }
       return TemplateResponse(request, 'accounts/buyer/userAdd.html', context)
 
@@ -2180,24 +2179,42 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
     if next.find('ToRefuseUser') >= 0:
       print(f'pass2 if ToRefuseUser in UserAddView_buyer')
 
+      form_JudgeReason = JudgeReasonForm(self.request.POST)
       loginUser = UserModel.objects.get(email=self.request.user)
       applyUser = UserModel.objects.get(pk=next.split('_')[1])
       #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
 
-      applyUser.addStatus = -3
-      applyUser.addStatus_char = "否認済み"
+      #applyUser.addStatus = -3
+      #applyUser.addStatus_char = "否認済み"
+      #applyUser.save()
 
-      applyUser.save()
+      # 初期値として空の辞書またはデフォルト値を設定
+      context = {'message': ''} 
+
+      if form_JudgeReason.is_valid():
+        cleaned_data = form_JudgeReason.cleaned_data  # date ではなく data に修正
+
+        check = cleaned_data['reason_check']
+        if check == True:
+          print('pass1 after if check == checked')
+          message = cleaned_data['reason_message']
+          context = { 'message': message }
+      else:
+        # 入力値にエラーがあった場合の処理（必要に応じて）
+        print(form_JudgeReason.errors)
 
       # 否認されたことを通知する
-      utils.sendEmail_common('accounts/buyer/mail/userAddReplyNo', '', [applyUser.email])
+      utils.sendEmail_common('accounts/buyer/mail/userAddReplyNo', '', [applyUser.email], context)
+      
+      """ データを削除する """
+      """ ★★ 20261018 参加の否認・退会については別途データを保存する（要開発） """
+      applyUser.delete()
 
       # メールからアプリに入る場合、対象データだけの処理結果を表示
       if self.request.session.get('flag_frWhere') == 1:
         print(f'pass2-1 if ToRefuseUser & flag_frWhere==1, applyUser.in UserAddView_buyer')
         context = {
           'loginUser': loginUser,
-          'applyUser': applyUser,
         }     
         return TemplateResponse(request, 'accounts/buyer/userAdd.html', context)
 
@@ -2217,7 +2234,6 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
         return TemplateResponse(request, 'accounts/buyer/userAdd.html', context)    
     
     print(f'pass2 本当はここは通らないんだけど！ in UserAddView_buyer')
-
 
 
 " 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
@@ -3163,78 +3179,6 @@ class MyPageView_seller(generic.DetailView):
         'cnt_toBeReapplied_qpay': cnt_toBeReapplied_qpay,
       }
     ) 
-
-
-class ContactView_buyer(generic.FormView):
-
-  template_name = 'accounts/buyer/contact.html'
-  form_class = ContactForm
-  success_url = reverse_lazy('accounts:contact_buyer')
-
-  def form_valid(self, form):
-
-    name = form.cleaned_data['name']
-    email = form.cleaned_data['email']
-    title = form.cleaned_data['title']
-    message = form.cleaned_data['message']
-
-    subject = 'お問い合わせ：{}'.format(title)
-    message = \
-      '送信者名：{0}\nメールアドレス：{1}\nタイトル：{2}\nメッセージ：{3}\n' \
-      .format(name, email, title, message)
-    
-    from_email = 'shuichiro4@gmail.com'
-    to_list = [email]
-
-    message = EmailMessage(
-      subject=subject,
-      body=message,
-      from_email=from_email,
-      to=to_list
-    )
-
-    message.send()
-
-    messages.success(
-        self.request, 'お問い合わせは正常に送信されました。')
-    
-    return super().form_valid(form)
-
-class ContactView_seller(generic.FormView):
-
-  template_name = 'accounts/seller/contact.html'
-  form_class = ContactForm
-  success_url = reverse_lazy('accounts:contact_seller')
-
-  def form_valid(self, form):
-
-    name = form.cleaned_data['name']
-    email = form.cleaned_data['email']
-    title = form.cleaned_data['title']
-    message = form.cleaned_data['message']
-
-    subject = 'お問い合わせ：{}'.format(title)
-    message = \
-      '送信者名：{0}\nメールアドレス：{1}\nタイトル：{2}\nメッセージ：{3}\n' \
-      .format(name, email, title, message)
-    
-    from_email = 'shuichiro4@gmail.com'
-    to_list = [email]
-
-    message = EmailMessage(
-      subject=subject,
-      body=message,
-      from_email=from_email,
-      to=to_list
-    )
-
-    message.send()
-
-    messages.success(
-        self.request, 'お問い合わせは正常に送信されました。')
-    
-    return super().form_valid(form)
-  
 
 
 
