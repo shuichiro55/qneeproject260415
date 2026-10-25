@@ -69,7 +69,8 @@
                 id="{{form.evidence.id_for_label}}" >
             </div>
             {% if form.evidence.errors %}
-              <div style="color:red;">{{ form.evidence.errors.as_text }}<br></div>
+              <div class="ps-3" style="color:red; font-size:0.85em">
+                {{ form.evidence.errors.as_text }}<br></div>
             {% endif %}
           
             <div class="d-flex justify-content-center pt-2 mx-2">

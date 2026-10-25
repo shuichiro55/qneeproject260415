@@ -244,10 +244,12 @@
               </div>
             </div> <!-- end of row -->
             {% if form.lastname.errors or form.firstname.errors %}
-              <div class="row justify-content-center px-4">
-                <div class="col-6 col-md-5 col-lg-4 col-xl-3 text-left pe-1" style="color:red;">
+              <div class="row justify-content-center px-4 mb-2">
+                <div class="col-6 col-md-5 col-lg-4 col-xl-3 text-left pe-1"
+                  style="color:red; font-size: 0.85rem;">
                   {{ form.lastname.errors.as_text }}</div>
-                <div class="col-6 col-md-5 col-lg-4 col-xl-3 text-left ps-0" style="color:red;">
+                <div class="col-6 col-md-5 col-lg-4 col-xl-3 text-left ps-0"
+                  style="color:red; font-size: 0.85rem;">
                   {{ form.firstname.errors.as_text }}</div>
               </div>
             {% endif %}
@@ -276,10 +278,12 @@
             </div>
 
             {% if form.lastname_kana.errors or form.firstname_kana.errors %}
-              <div class="row justify-content-center px-4">
-                <div class="col-6 col-md-5 col-lg-4 col-xl-3 text-left pe-1" style="color:red;">
+              <div class="row justify-content-center px-4 mb-2">
+                <div class="col-6 col-md-5 col-lg-4 col-xl-3 text-left pe-1"
+                  style="color:red; font-size: 0.85rem;">
                   {{ form.lastname_kana.errors.as_text }}</div>
-                <div class="col-6 col-md-5 col-lg-4 col-xl-3 text-left ps-0" style="color:red;">
+                <div class="col-6 col-md-5 col-lg-4 col-xl-3 text-left ps-0"
+                  style="color:red; font-size: 0.85rem;">
                   {{ form.firstname_kana.errors.as_text }}</div>
               </div>
             {% endif %}
@@ -303,8 +307,9 @@
               </div>
             </div>
             {% if form.tel_user.errors %}
-              <div class="row justify-content-center px-4">
-                <div class="col-md-10 col-lg-8 col-xl-6 text-left" style="color:red;">
+              <div class="row justify-content-center px-4 mb-2">
+                <div class="col-md-10 col-lg-8 col-xl-6 text-left"
+                  style="color:red; font-size: 0.85rem;">
                   {{ form.tel_user.errors.as_text }}</div>
               </div>
             {% endif %}
@@ -322,8 +327,9 @@
               </div>
             </div>
             {% if form.department.errors %}
-              <div class="row justify-content-center px-4">
-                <div class="col-md-10 col-lg-8 col-xl-6 text-left" style="color:red;">
+              <div class="row justify-content-center px-4 mb-2">
+                <div class="col-md-10 col-lg-8 col-xl-6 text-left"
+                  style="color:red; font-size: 0.85rem;">
                   {{ form.department.errors.as_text }}</div>
               </div>
             {% endif %}
@@ -340,8 +346,9 @@
                 </div>
               </div>
               {% if form.title.errors %}
-                <div class="row justify-content-center px-4">
-                  <div class="col-md-10 col-lg-8 col-xl-6 text-left" style="color:red;">
+                <div class="row justify-content-center px-4 mb-2">
+                  <div class="col-md-10 col-lg-8 col-xl-6 text-left"
+                    style="color:red; font-size: 0.85rem;">
                     {{ form.title.errors.as_text }}</div>
                 </div>
               {% endif %}

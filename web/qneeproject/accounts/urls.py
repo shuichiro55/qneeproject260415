@@ -76,6 +76,11 @@ urlpatterns = [
   path('userAdd_seller', views.UserAddView_seller.as_view(), name='userAdd_seller'),
   path('buyUserAdd_admin', views.BuyUserAddView_admin.as_view(), name='buyUserAdd_admin'),
 
+  # InfoEdit.htmlから呼ばれるView 261024追加
+  path('accountDelete_buyer', views.AccountDeleteView_buyer.as_view(), name='accountDelete_buyer'),
+  path('accountDelete_seller', views.AccountDeleteView_seller.as_view(), name='accountDelete_seller'),
+  #path('buyAccountDelete_admin', views.BuyAccountDeleteView_admin.as_view(), name='buyAccountDelete_admin'),
+
   path('passwordChange_buyer/', views.MyPasswordChangeView_buyer.as_view(), name='passwordChange_buyer'),
   #path('passwordChange2_buyer/', views.MyPasswordChange2View_buyer.as_view(), name='passwordChange2_buyer'),
 

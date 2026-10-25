@@ -20,6 +20,7 @@ period_CHOICES = [
 ]
 from django.forms import Select, SelectMultiple
 
+
 class TxPeriodSetForm(forms.Form):
    
   applyPeriod = forms.ChoiceField(label="申請時点",
@@ -47,6 +48,7 @@ class TxPeriodSetForm(forms.Form):
 
         #for field in self.fields.values():
         #    field.widget.attrs['class'] = 'form-select form-select-sm'
+
 
 class TxCreateForm(forms.ModelForm):
 

@@ -146,17 +146,22 @@
 
     {% endif %}
 
+    <!-- 一人目のユーザーの場合はキユーニーに申請 -->
     {% if flag_step == 2 %}
 
-      <!--<div class="authentication-bg min-vh-100 min-vw-100 d-flex align-items-center justify-content-center" style="background-color: #def5f9;"> -->
       <div class="row justify-content-center text-center mt-5 text-secondary">
         <br><br>
         手続きが終了し、キユーニーに登録申請しました。<br>
-        承認結果はメールでご案内いたします。
+        承認結果はメールでご案内いたします。<br>
+        <span class="mt-5">
+          {% bs_icon 'envelope-at' color='cornflowerblue' size='4rem' %}
+        </span>
       </div>
 
     {% endif %}
 
+
+    <!-- 二人目以降のユーザーの場合はキユーニーに申請 -->
     {% if flag_step == 3 %}
 
       <!--<div class="authentication-bg min-vh-100 min-vw-100 d-flex align-items-center justify-content-center" style="background-color: #def5f9;"> -->

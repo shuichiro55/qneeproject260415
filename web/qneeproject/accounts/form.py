@@ -16,11 +16,11 @@ UserModel = get_user_model()
   
 name_validator = CustomUnicodeUsernameValidator()
 
-tel_regex = RegexValidator(
+tel_validator = RegexValidator(
     regex=r'^[0-9０-９]{10,11}$',
     message='数字のみ・ハイフン無しで入力してください。 例：09012345678')
-# tel_regex = RegexValidator(regex=r'^[0-9０-９ー―－‐₋⁻-]+$', message = ("ハイフン「-」なしで数字のみご入力下さい（最大15桁）　例：09012345678."))
-zip_regex = RegexValidator(regex=r'^[0-9０-９]{7}+$', message = ("7桁の数字のみご入力ください　例: '1234567'"))
+# tel_validator = RegexValidator(regex=r'^[0-9０-９ー―－‐₋⁻-]+$', message = ("ハイフン「-」なしで数字のみご入力下さい（最大15桁）　例：09012345678."))
+zip_validator = RegexValidator(regex=r'^[0-9０-９]{7}+$', message = ("7桁の数字のみご入力ください　例: '1234567'"))
 
 tran_zen_han = str.maketrans('―－‐ー₋—⁻０１２３４５６７８９', '-------0123456789')
 
@@ -152,7 +152,7 @@ class EntitySetForm_buyer(forms.Form):
   lastname_kana = forms.CharField(label='姓（フリガナ）', max_length=50, required=True, validators=[name_validator])
   firstname_kana = forms.CharField(label='名（フリガナ）', max_length=50, required=True, validators=[name_validator])
 
-  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True,)
+  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True, validators=[tel_validator])
   department = forms.CharField(label='部署名', max_length=100)
   title = forms.CharField(label='役職名', max_length=100)
   
@@ -239,20 +239,20 @@ class EntityCreateForm_buyer(forms.Form):
   """ パートナー情報 """
   entityname = forms.CharField(label='取引主体名', max_length=100, validators=[name_validator])
   representitive = forms.CharField(label='代表者名', max_length=100, validators=[name_validator])
-  tel_entity = forms.CharField(label='電話番号（代表）', max_length=30)
+  tel_entity = forms.CharField(label='電話番号（代表）', max_length=30, required=True, validators=[tel_validator])
 
-  zip_entity = forms.CharField(label='郵便番号', max_length=15)
-  address1 = forms.CharField(label='郵便番号', max_length=30)
-  address2 = forms.CharField(label='郵便番号', max_length=20)
-  address3 = forms.CharField(label='郵便番号', max_length=30)
+  zip_entity = forms.CharField(label='郵便番号', max_length=15, required=True, validators=[zip_validator])
+  address1 = forms.CharField(label='住所１', max_length=30)
+  address2 = forms.CharField(label='住所２', max_length=20)
+  address3 = forms.CharField(label='住所３', max_length=30)
 
   """ ユーザー情報 """
-  lastname = forms.CharField(label='姓（last name）', max_length=50, validators=[name_validator])
-  firstname = forms.CharField(label='名（first name）', max_length=50, validators=[name_validator])
-  lastname_kana = forms.CharField(label='姓（フリガナ）', max_length=50, validators=[name_validator])
-  firstname_kana = forms.CharField(label='名（フリガナ）', max_length=50, validators=[name_validator])
+  lastname = forms.CharField(label='姓（last name）', max_length=50, required=True, validators=[name_validator])
+  firstname = forms.CharField(label='名（first name）', max_length=50, required=True, validators=[name_validator])
+  lastname_kana = forms.CharField(label='姓（フリガナ）', max_length=50, required=True, validators=[name_validator])
+  firstname_kana = forms.CharField(label='名（フリガナ）', max_length=50, required=True, validators=[name_validator])
 
-  tel_user = forms.CharField(label='電話番号（直通）', max_length=30)
+  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True, validators=[tel_validator])
   department = forms.CharField(label='部署名', max_length=100)
   title = forms.CharField(label='役職名', max_length=100)
 
@@ -462,7 +462,7 @@ class EntitySetForm_seller(forms.Form):
   lastname_kana = forms.CharField(label='姓（フリガナ）', max_length=50, required=True, validators=[name_validator])
   firstname_kana = forms.CharField(label='名（フリガナ）', max_length=50, required=True, validators=[name_validator])
 
-  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True,)
+  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True, validators=[tel_validator])
   department = forms.CharField(label='部署名', max_length=100)
   title = forms.CharField(label='役職名', max_length=100)
   
@@ -556,22 +556,22 @@ class EntityCreateForm_seller(forms.Form):
   lastname_kana = forms.CharField(label='姓（フリガナ）', max_length=50, required=True, validators=[name_validator])
   firstname_kana = forms.CharField(label='名（フリガナ）', max_length=50, required=True, validators=[name_validator])
 
-  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True,)
+  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True, validators=[tel_validator])
 
   """ 個人のときだけ（type2=1）の項目 """
   # address1-3は、type2=2の場合の法人住所にも利用する
-  zip_user = forms.CharField(label='郵便番号', max_length=15, required=False)
-  address1 = forms.CharField(label='住所1', max_length=30)
-  address2 = forms.CharField(label='住所2', max_length=20)
-  address3 = forms.CharField(label='住所3', max_length=30)
+  zip_user = forms.CharField(label='郵便番号', max_length=15, required=False,  validators=[zip_validator])
+  address1 = forms.CharField(label='住所１', max_length=30)
+  address2 = forms.CharField(label='住所２', max_length=20)
+  address3 = forms.CharField(label='住所３', max_length=30)
 
   """ 法人だけの項目 """
   entityname = forms.CharField(
     label='取引主体名', max_length=100, required=False, validators=[name_validator])  # 個人の場合はpersonnameと同じ情報となる
   representitive = forms.CharField(
     label='代表者名', max_length=100, required=False, validators=[name_validator])
-  tel_entity = forms.CharField(label='電話番号（代表）', max_length=30, required=False)
-  zip_entity = forms.CharField(label='郵便番号', max_length=15, required=False)
+  tel_entity = forms.CharField(label='電話番号（代表）', max_length=30, required=False, validators=[tel_validator])
+  zip_entity = forms.CharField(label='郵便番号', max_length=15, required=False,  validators=[zip_validator])
 
   department = forms.CharField(label='部署名', max_length=100, required=False)
   title = forms.CharField(label='役職名', max_length=100, required=False)
@@ -842,12 +842,12 @@ class ProfileEditForm_buyer(forms.Form):
   """ パートナー情報 """
   entityname = forms.CharField(label='取引主体名', max_length=100)
   representitive = forms.CharField(label='代表者名', max_length=100)
-  tel_entity = forms.CharField(label='電話番号（代表）', max_length=30)
+  tel_entity = forms.CharField(label='電話番号（代表）', max_length=30, required=True, validators=[tel_validator])
 
-  zip_entity = forms.CharField(label='郵便番号', max_length=15)
-  address1 = forms.CharField(label='郵便番号', max_length=30)
-  address2 = forms.CharField(label='郵便番号', max_length=20)
-  address3 = forms.CharField(label='郵便番号', max_length=30)
+  zip_entity = forms.CharField(label='郵便番号', max_length=15, required=True, validators=[zip_validator])
+  address1 = forms.CharField(label='住所１', max_length=30)
+  address2 = forms.CharField(label='住所２', max_length=20)
+  address3 = forms.CharField(label='住所３', max_length=30)
 
   """ ユーザー情報 """
   lastname = forms.CharField(label='姓（last name）', max_length=50, required=True, validators=[name_validator])
@@ -1007,13 +1007,13 @@ class ProfileEditForm1_seller(forms.Form):
   lastname_kana = forms.CharField(label='姓（フリガナ）', max_length=50, required=True, validators=[name_validator])
   firstname_kana = forms.CharField(label='名（フリガナ）', max_length=50, required=True, validators=[name_validator])
 
-  tel_user = forms.CharField(label='電話番号（直通）', max_length=30)
+  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True,  validators=[tel_validator])
 
   """ エンティティとしての情報 """
-  zip_entity = forms.CharField(label='郵便番号', max_length=15)
-  address1 = forms.CharField(label='郵便番号', max_length=30)
-  address2 = forms.CharField(label='郵便番号', max_length=20)
-  address3 = forms.CharField(label='郵便番号', max_length=30)
+  zip_entity = forms.CharField(label='郵便番号', max_length=15, required=True, validators=[zip_validator])
+  address1 = forms.CharField(label='住所１', max_length=30)
+  address2 = forms.CharField(label='住所２', max_length=20)
+  address3 = forms.CharField(label='住所３', max_length=30)
 
 
   def __init__(self, *args, **kwargs, ):
@@ -1108,12 +1108,12 @@ class ProfileEditForm2_seller(forms.Form):
   """ パートナー情報 """
   entityname = forms.CharField(label='取引主体名', max_length=100)
   representitive = forms.CharField(label='代表者名', max_length=100)
-  tel_entity = forms.CharField(label='電話番号（代表）', max_length=30)
+  tel_entity = forms.CharField(label='電話番号（代表）', max_length=30, required=True, validators=[tel_validator])
 
-  zip_entity = forms.CharField(label='郵便番号', max_length=15)
-  address1 = forms.CharField(label='郵便番号', max_length=30)
-  address2 = forms.CharField(label='郵便番号', max_length=20)
-  address3 = forms.CharField(label='郵便番号', max_length=30)
+  zip_entity = forms.CharField(label='郵便番号', max_length=15, required=True, validators=[zip_validator])
+  address1 = forms.CharField(label='住所１', max_length=30)
+  address2 = forms.CharField(label='住所２', max_length=20)
+  address3 = forms.CharField(label='住所３', max_length=30)
 
   """ ユーザー情報 """
   lastname = forms.CharField(label='姓（last name）', max_length=50, required=True, validators=[name_validator])
@@ -1121,7 +1121,7 @@ class ProfileEditForm2_seller(forms.Form):
   lastname_kana = forms.CharField(label='姓（フリガナ）', max_length=50, required=True, validators=[name_validator])
   firstname_kana = forms.CharField(label='名（フリガナ）', max_length=50, required=True, validators=[name_validator])
 
-  tel_user = forms.CharField(label='電話番号（直通）', max_length=30)
+  tel_user = forms.CharField(label='電話番号（直通）', max_length=30, required=True, validators=[tel_validator])
   department = forms.CharField(label='部署名', max_length=100)
   title = forms.CharField(label='役職名', max_length=100)
 
@@ -1248,14 +1248,15 @@ class ProfileEditForm2_seller(forms.Form):
     title = self.cleaned_data['title']
     return unicodedata.normalize('NFKC', title)
 
-CHOICES = [
+
+class SendbackInfoForm_corpInfo(forms.Form):
+
+  CHOICES = [
     ('入力に誤りがある', '入力に誤りがある'),
     ('証明書類が適切でない', '証明書類が適切でない'),
     ('画像の写りが不十分', '画像の写りが不十分'),
     ('その他', 'その他'),
-]
-
-class SendbackInfoForm_corpInfo(forms.Form):
+  ]
 
   reason_radio = forms.ChoiceField(
     label="差戻理由",
@@ -1323,3 +1324,148 @@ class JudgeReasonForm(forms.Form):  # クラス名は一般的に大文字開始
     reason_message = self.cleaned_data.get('reason_message', '')
     print(f'self.cleaned_data[reason_message]={reason_message} (clean_reason_message)')
     return unicodedata.normalize('NFKC', reason_message)
+
+
+
+class AccountDeleteForm_indiv(forms.Form):
+
+  # choices = [(保存される値, 表示されるラベル), ...]
+  TARGET_CHOICES = [
+    ("user", "ユーザーの退会"),
+    ("entity", "パートナーの退会"),
+  ]
+  target = forms.ChoiceField(
+      choices=TARGET_CHOICES,
+      widget=forms.Select,  # セレクトボックスを指定（デフォルトでもChoiceFieldはSelectになる）
+      label="対象",
+  )
+
+  REASON_CHOICES = [
+    ('1', '経済的余裕ができた'),
+    ('2', '他の資金調達が使える'),
+    ('3', '仕事を辞める'),
+    ('other', 'その他'),
+  ]
+  
+  reason_radio = forms.ChoiceField(
+    label="退会理由",
+    choices=REASON_CHOICES,
+    widget=forms.RadioSelect(attrs={'class': 'form-check-input'}), # 基本のBootstrapクラス
+    required=False,
+  )
+
+  # その他理由の場合の記載
+  reason_text = forms.CharField(
+    label="その他理由", max_length=100,
+    required=False, )
+    
+  # ゲストへのメッセージ
+  message = forms.CharField(
+    label="メッセージ", max_length=200, widget=forms.Textarea(),
+    required=False,)
+
+  def __init__(self, *args, **kwargs):
+    self.radioValue = kwargs.pop('radioValue', None)
+    super().__init__(*args, **kwargs)
+
+  def clean_reason_radio(self):
+    userReason_radio = self.cleaned_data['userReason_radio']
+    print(f'self.cleaned_data[userReason_radio={userReason_radio} (clean_userReason_radio in DeleteReasonForm_seller)')
+    if userReason_radio is None or userReason_radio == '':
+      raise forms.ValidationError('必ず差戻の理由を選択してください。')
+    return unicodedata.normalize('NFKC', userReason_radio)
+
+  def clean_reason_text(self):
+    reason_text = self.cleaned_data['reason_text']
+    print(f'self.cleaned_data[reason_text]={reason_text} (clean_reason_text in DeleteReasonForm_seller)')
+    if self.radioValue == 'radio4':
+      if reason_text == '' or reason_text is None:
+        raise forms.ValidationError('その他を選択した場合は理由をご記載ください。')
+    
+    return unicodedata.normalize('NFKC', reason_text)
+
+  def clean_message(self):
+    message = self.cleaned_data['message']
+    print(f'self.cleaned_data[message]={message} (clean_message in DeleteReasonForm_seller)')
+    return unicodedata.normalize('NFKC', message)
+
+
+class AccountDeleteForm_corp(forms.Form):
+
+  # choices = [(保存される値, 表示されるラベル), ...]
+  TARGET_CHOICES = [
+    ("user", "ユーザーの退会"),
+    ("entity", "パートナーの退会"),
+  ]
+  target = forms.ChoiceField(
+      choices=TARGET_CHOICES,
+      widget=forms.Select,  # セレクトボックスを指定（デフォルトでもChoiceFieldはSelectになる）
+      label="対象",
+  )
+  
+  USER_REASON_CHOICES = [
+    ('1', '経済的余裕ができた'),
+    ('2', '他の資金調達が使える'),
+    ('3', '仕事を辞める'),
+    ('other', 'その他'),
+  ]
+  ENTITY_REASON_CHOICES = [
+    ('1', '資金繰りに余裕ができた'),
+    ('2', '他の資金調達が使える'),
+    ('3', '会社を辞める'),
+    ('other', 'その他'),
+  ]
+  
+  userReason_radio = forms.ChoiceField(
+    label="退会理由",
+    choices=USER_REASON_CHOICES,
+    widget=forms.RadioSelect(attrs={'class': 'form-check-input'}), # 基本のBootstrapクラス
+    required=False,
+  )
+  entityReason_radio = forms.ChoiceField(
+    label="退会理由",
+    choices=ENTITY_REASON_CHOICES,
+    widget=forms.RadioSelect(attrs={'class': 'form-check-input'}), # 基本のBootstrapクラス
+    required=False,
+  ) 
+  # その他理由の場合の記載
+  reason_text = forms.CharField(
+    label="その他理由", max_length=100,
+    required=False, )
+    
+  # ゲストへのメッセージ
+  message = forms.CharField(
+    label="メッセージ", max_length=200, widget=forms.Textarea(),
+    required=False,)
+
+  def __init__(self, *args, **kwargs):
+    self.radioValue = kwargs.pop('radioValue', None)
+    super().__init__(*args, **kwargs)
+
+  def clean_userReason_radio(self):
+    userReason_radio = self.cleaned_data['userReason_radio']
+    print(f'self.cleaned_data[userReason_radio={userReason_radio} (clean_userReason_radio in DeleteReasonForm_seller)')
+    if userReason_radio is None or userReason_radio == '':
+      raise forms.ValidationError('必ず差戻の理由を選択してください。')
+    return unicodedata.normalize('NFKC', userReason_radio)
+
+  def clean_entityReason_radio(self):
+    entityReason_radio = self.cleaned_data['entityReason_radio']
+    print(f'self.cleaned_data[entithReason_radio={entityReason_radio} (clean_entityReason_radio in DeleteReasonForm_seller)')
+    if entityReason_radio is None or entityReason_radio == '':
+      raise forms.ValidationError('必ず差戻の理由を選択してください。')
+    return unicodedata.normalize('NFKC', entityReason_radio)
+
+  def clean_reason_text(self):
+    reason_text = self.cleaned_data['reason_text']
+    print(f'self.cleaned_data[reason_text]={reason_text} (clean_reason_text in DeleteReasonForm_seller)')
+    if self.radioValue == 'radio4':
+      if reason_text == '' or reason_text is None:
+        raise forms.ValidationError('その他を選択した場合は理由をご記載ください。')
+    
+    return unicodedata.normalize('NFKC', reason_text)
+
+  def clean_message(self):
+    message = self.cleaned_data['message']
+    print(f'self.cleaned_data[message]={message} (clean_message in DeleteReasonForm_seller)')
+    return unicodedata.normalize('NFKC', message)

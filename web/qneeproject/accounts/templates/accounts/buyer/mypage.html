@@ -51,7 +51,7 @@
                 <i class="bi bi-inbox" style="font-size:2.0em; color:cornflowerblue"></i>
               </span>
               <span class="MenuBtn1Text">
-                <h5 class="ms-2">QPAY承認待ち</h5>
+                <h5 class="ms-2">Qneeペイ承認待ち</h5>
               </span>
               {% if cnt_toBeApproved_qpay >= 1 %}
                 　
@@ -162,7 +162,7 @@
               <div class="card rounded-2 shadow">
                 <div class="card-header py-2">
                   <h5 class="my-0 w-normal">
-                    QPAY承認待ち
+                    Qneeペイ承認待ち
                   </h5>
                 </div>
 
@@ -235,6 +235,32 @@
 
               </div>
             </div>
+
+            <!-- 261020追加 -->
+            <div class="col mt-4">
+              <div class="card rounded-2 shadow-sm">
+                <div class="card-header py-2">
+                  <h5 class="my-0 fw-normal">契約書作成</h5>
+                </div>
+
+                <div class="card-body shadow pb-0">
+                  {% bs_icon 'send' color='cornflowerblue' size='2.5em' %}
+
+                  <!-- <p class="mb-4">パートナーに報酬前払い申請します</p> -->
+                  <!-- <p class="lead mb-4">発注者に前払いの申請を行います</p> 「lead」は目立たせるときに入れる -->
+          
+                  <form method="GET" action="{% url 'contract:contrCreate' %}" class="mt-3">
+                    {% csrf_token %}
+
+                    <button type="submit" class="w-100 shadow btn btn-outline-primary btn-sm"
+                      name="next"
+                      value="ApplyQpay">
+                      お手続きへ
+                    </button>
+                  </form>
+                </div> <!-- card-body -->
+              </div> <!-- end card -->
+            </div> <!-- end col -->
 
             <div class="col mt-4">
               <div class="card rounded-2 shadow">

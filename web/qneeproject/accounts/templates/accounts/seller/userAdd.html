@@ -49,7 +49,7 @@
           <!-- 承認者がメールからアプリに入る場合の処理 -->
           {% if request.session.flag_frWhere == 1 %}
 
-            {% if applyUser.addStatus == 1 or applyUser.addStatus == -3 %}
+            {% if applyUser.status == 1 or applyUser.status == -3 %}
 
               <form method="POST" action="{% url 'accounts:userAdd_seller' %}"
                 class="form-group border border-top shadow-sm p-3 bg-light rounded mt-2">
@@ -62,7 +62,7 @@
                       <th scope="col" width="36%" class="table-primary" style="text-align:left;">
                         承認状況</th>
                       <td style="text-align: right;">
-                        {{ applyUser.addStatus_char }}</td></tr>
+                        {{ applyUser.status_char }}</td></tr>
 
                     <tr>
                       <th scope="col" width="36%" class="table-primary" style="text-align:left;">
@@ -84,7 +84,7 @@
                 <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
                   <tbody class="text-center">
                     <tr>
-                      <th scope="col" td width="12%" rowspan="3" class="table-primary" style="text-align: left;">
+                      <th scope="col" width="12%" rowspan="3" class="table-primary" style="text-align: left;">
                         権限</th>
                       <th width="24%" class="table-primary" style="text-align: left;">すべて</td>
                       <td style="text-align: right;">
@@ -114,13 +114,13 @@
                   <button type="submit" class="btn btn-outline-primary flex-grow-1 px-0 shadow"
                     name="next"
                     value="ToRefuseUser_{{applyUser.id}}"
-                    {% if applyUser.addStatus == -3 %} disabled {% endif %}>
+                    {% if applyUser.status == -3 %} disabled {% endif %}>
                     否認　　</button>
                   -->
 
                   <button type="button" class="btn btn-outline-primary flex-grow-1 px-0 shadow"
                     data-bs-toggle="modal" data-bs-target="#rejectModal{{ applyUser.id }}"
-                    {% if applyUser.addStatus == -3 %} disabled {% endif %}>
+                    {% if applyUser.status == -3 %} disabled {% endif %}>
                     否認　　</button> 
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
@@ -131,7 +131,7 @@
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
                     value="ToApproveUser_{{applyUser.id}}"
-                    {% if applyUser.addStatus == 3 %} disabled {% endif %}>
+                    {% if applyUser.status == 3 %} disabled {% endif %}>
                     ② 承認　　</button>
 
                 </div>
@@ -224,7 +224,7 @@
                     <tr class="table-info">
                       <th scope="col" width="36%" class="table-primary" style="text-align:left;">
                         承認状況</th>
-                      <td style="text-align: right;">{{ applyUser.addStatus_char }}</td></tr>
+                      <td style="text-align: right;">{{ applyUser.status_char }}</td></tr>
 
                     <tr>
                       <th scope="col" width="36%" class="table-primary" style="text-align:left;">
@@ -246,7 +246,7 @@
                 <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
                   <tbody class="text-center">
                     <tr>
-                      <th scope="col" td width="12%" rowspan="3" class="table-primary" style="text-align: left;">
+                      <th scope="col" width="12%" rowspan="3" class="table-primary" style="text-align: left;">
                         権限</th>
                       <th width="24%" class="table-primary" style="text-align: left;">すべて</td>
                       <td style="text-align: right;">
@@ -276,13 +276,13 @@
                   <button type="submit" class="btn btn-outline-primary flex-grow-1 px-0 shadow ms-1"
                     name="next"
                     value="ToRefuseUser_{{applyUser.id}}"
-                    {% if applyUser.addStatus == -3 %} disabled {% endif %}>
+                    {% if applyUser.status == -3 %} disabled {% endif %}>
                     否認　　</button>
                   -->
 
                   <button type="button" class="btn btn-outline-primary flex-grow-1 px-0 shadow"
                     data-bs-toggle="modal" data-bs-target="#rejectModal2{{ applyUser.id }}"
-                    {% if applyUser.addStatus == -3 %} disabled {% endif %}>
+                    {% if applyUser.status == -3 %} disabled {% endif %}>
                     否認　　</button>
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
@@ -293,7 +293,7 @@
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
                     value="ToApproveUser_{{applyUser.id}}"
-                    {% if applyUser.addStatus == 3 %} disabled {% endif %}>
+                    {% if applyUser.status == 3 %} disabled {% endif %}>
                     ② 承認　　</button>
 
                 </div>
@@ -367,7 +367,6 @@
 
                 </div> <!-- end modal-content -->
               </div> <!-- end modal-dialog -->
-
             </div> <!-- end modal fade -->
 
           {% endif %}

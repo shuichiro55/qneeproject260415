@@ -1,0 +1,173 @@
+{% extends "seller/index/base_qconnect.html" %}
+
+{% block content %}
+
+<h1>請負契約書 作成・締結</h1>
+
+<style>
+  body { font-family: sans-serif; margin: 0; padding: 0; background: #f5f7f9; }
+  .container { display: flex; height: 100vh; }
+  .editor-pane { width: 50%; padding: 20px; overflow-y: auto; box-sizing: border-box; background: #fff; border-right: 1px solid #ddd; }
+  .preview-pane { width: 50%; padding: 40px; overflow-y: auto; box-sizing: border-box; background: #525659; display: flex; justify-content: center; }
+  .paper { background: #fff; width: 100%; max-width: 600px; min-height: 842px; padding: 60px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); box-sizing: border-box; }
+  .form-group { margin-bottom: 15px; }
+  label { display: block; font-weight: bold; margin-bottom: 5px; }
+  input, textarea, select { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+  .guideline-box { background: #eef6ff; border-left: 4px solid #007bff; padding: 10px; margin-top: 5px; font-size: 0.9em; color: #333; }
+  /*.btn { background: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 1em; }
+  .btn:hover { background: #218838; } */
+  hr { border: 0; border-top: 1px solid #eee; margin: 20px 0; }
+</style>
+
+<div class="container">
+
+  {% csrf_token %} <!-- JavaScriptでの非同期通信に使用 -->
+
+  <!-- 左側：設定・規定を見ながら入力 -->
+  <div class="editor-pane">
+    <h2>請負契約書の作成</h2>
+        
+    <div class="form-group">
+      <label>契約件名</label>
+      <input type="text" id="input-title" value="システム開発請負契約書">
+    </div>
+
+    <div class="form-group">
+      <label>受注者（甲）の名前 / 企業名</label>
+      <input type="text" id="input-contractor" placeholder="山田ITラボ株式会社">
+    </div>
+
+    <div class="form-group">
+      <label>受注者メールアドレス（締結用）</label>
+      <input type="email" id="input-email" placeholder="partner@example.com">
+    </div>
+
+    <hr>
+
+    <h3>規定・条項の設定</h3>
+        
+    <div class="form-group">
+      <label>第1条（業務内容）</label>
+      <textarea id="clause-1" rows="3">乙は甲に対し、Webアプリケーション（Django+JSシステム）の開発業務を委託し、甲はこれを請け負う。</textarea>
+      <div class="guideline-box">
+      💡 <strong>規定ガイド:</strong> 成果物の範囲（仕様書番号など）を明確に指定してください。
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>第2条（報酬・支払条件）</label>
+      <input type="text" id="clause-2-price" value="1,200,000円（税別）">
+      <div class="guideline-box">
+    💡 <strong>規定ガイド:</strong> 請負契約では原則として「検収完了後」の支払規定が一般的です。
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>第3条（検収期間）</label>
+      <select id="clause-3-days">
+        <option value="5">納品後 5営業日以内</option>
+        <option value="10" selected>納品後 10営業日以内</option>
+        <option value="14">納品後 14営業日以内</option>
+      </select>
+    <div class="guideline-box">
+   💡 <strong>規定ガイド:</strong> 民法改正に伴い、契約不適合責任の通知期間に影響するため合理的な期間を定めます。
+    </div>
+  </div>
+
+  <button class="btn btn-primary" id="btn-submit">契約書を生成して送信(締結へ)</button>
+  </div>
+
+  <!-- 右側：リアルタイムPDF風プレビュー -->
+  <div class="preview-pane">
+    <div class="paper" id="contract-preview">
+      <!-- JSで動的に書き換え -->
+    </div>
+  </div>
+
+</div> <!-- /.container -->
+
+{% endblock %}
+
+
+{% block extrajs %}
+
+<script>
+
+  // リアルタイムプレビュー更新関数
+  function updatePreview() {
+
+    const title = document.getElementById('input-title').value;
+    const contractor = document.getElementById('input-contractor').value || '【受注者名】';
+    const clause1 = document.getElementById('clause-1').value;
+    const price = document.getElementById('clause-2-price').value;
+    const days = document.getElementById('clause-3-days').value;
+
+    const previewHtml = `
+      <h2 style="text-align: center; margin-bottom: 30px;">${title}</h2>
+      <p>発注者：〇〇株式会社（以下、「甲」という）と、受注者：${contractor}（以下、「乙」という）は、次の通り請負契約を締結する。</p>
+            
+      <h4>第1条（業務内容）</h4>
+      <p>${clause1}</p>
+            
+      <h4>第2条（請負代金・支払方法）</h4>
+      <p>本業務の対価は、金 ${price} とし、乙の検収合格後に甲が支払うものとする。</p>
+            
+      <h4>第3条（検収）</h4>
+      <p>甲は、乙から成果物の納品を受けたときは、納品後 ${days} 日以内に検収を行わなければならない。</p>
+            
+      <div style="margin-top: 100px; display: flex; justify-content: space-between;">
+        <div>
+          <p>（甲）発注者</p>
+          <p>〇〇株式会社 印</p>
+        </div>
+        <div>
+          <p>（乙）受注者</p>
+          <p>${contractor} 印</p>
+        </div>
+      </div>
+    `;
+    document.getElementById('contract-preview').innerHTML = previewHtml;
+  }
+
+  // イベントリスナーの登録（入力されたら即プレビューへ反映）
+  document.querySelectorAll('input, textarea, select').forEach(element => {
+    element.addEventListener('input', updatePreview);
+  });
+
+  // 初回読み込み時のレンダリング
+  updatePreview();
+
+  // サーバーへの送信（非同期処理）
+  document.getElementById('btn-submit').addEventListener('click', async () => {
+    const payload = {
+      title: document.getElementById('input-title').value,
+      contractor_name: document.getElementById('input-contractor').value,
+      contractor_email: document.getElementById('input-email').value,
+      content: document.getElementById('contract-preview').innerHTML
+    };
+
+    if(!payload.contractor_name || !payload.contractor_email) {
+      alert('受注者情報をご入力ください。');
+      return;
+    }
+
+    try {
+
+      const response = await fetch('/api/save/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await response.json();
+      if(result.status === 'success') {
+        alert('契約書を保存し、相手方へ確認URLを送信しました。(ID: ' + result.contract_id + ')');
+      }
+    } catch (error) {
+      alert('エラーが発生しました。');
+    }
+  });
+
+</script>
+
+{% endblock %}

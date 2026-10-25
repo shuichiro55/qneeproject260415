@@ -29,6 +29,7 @@
       <p class="mt-5">処理中です... しばらくお待ちください</p>
     </div>
 
+    <!-- 進捗プログレスバー -->
     <div class ="row justify-content-center mt-2">
       <div class="col-10">
         <div class="progress mt-1 mb-1" style="height: 14px" >
@@ -53,6 +54,7 @@
       </div>
     </div>
 
+    <!-- ステップ1：仮登録完了・メール送信メッセージ -->
     {% if flag_step == 1 %}
 
       <div class="row justify-content-center mt-5 mx-4">
@@ -122,8 +124,9 @@
 
       <div class="row justify-content-center text-center text-secondary mt-5">
         <br><br>
-        会員の仮登録が完了いたしました。<br>
-        あなたのメールアドレスに本登録URLを送信いたしました。<br>
+        仮登録が完了しました。<br>
+        ご入力いただいたメールアドレス宛に、本登録用の案内メールを送信しました。<br>
+        メール内のURLをクリックして、本登録を完了させてください。<br>
         <span class="mt-5">
           {% bs_icon 'envelope-at' color='cornflowerblue' size='4rem' %}
         </span>
@@ -160,3 +163,8 @@ document.addEventListener('DOMContentLoaded', function() {
   }, 3000); // 3000ミリ秒 = 3秒
 
 });
+
+</script>
+
+{% endblock %}
+

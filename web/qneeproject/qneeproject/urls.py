@@ -35,9 +35,10 @@ urlpatterns = [
 
     path('accounts/', include('accounts.urls')),
     path('contact/', include('contact.urls')),
+    path('contract/', include('contract.urls')),
     path('qpay/', include('qpay.urls')),
     path('send/', include('send.urls')),
-    path('',include('contact.urls')),
+    #path('',include('contact.urls')),
 
     path('corporate_info', TemplateView.as_view(template_name="index/corporate_info.html"),name="corporate_info"),
 

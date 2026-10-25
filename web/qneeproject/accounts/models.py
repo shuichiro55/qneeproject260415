@@ -6,6 +6,7 @@ from django.contrib.auth.models import PermissionsMixin, UserManager
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.core.validators import RegexValidator
+from phonenumber_field.modelfields import PhoneNumberField
 from django.core.mail import send_mail
 
 #from django.contrib.auth.models import AbstractUser
@@ -21,11 +22,12 @@ class CustomUnicodeUsernameValidator(UnicodeUsernameValidator):
 
 name_validator = CustomUnicodeUsernameValidator() #\ー\―\－\‐\₋\-\⁻
 
-tel_regex = RegexValidator(
+tel_validator = RegexValidator(
     regex=r'^[0-9０-９]{10,11}$',
     message='数字のみ・ハイフン無しで入力してください。 例：09012345678')
-#tel_regex = RegexValidator(regex=r'^[0-9０-９ー―－‐₋⁻-]{1,20}$', message = ("数字のみご入力下さい（最大15桁）　例：09012345678."))
-zip_regex = RegexValidator(regex=r'^[0-9０-９]{1,7}$', message = ("7桁の数字のみご入力ください　例: '1234567'"))
+#tel_validator = RegexValidator(regex=r'^[0-9０-９ー―－‐₋⁻-]{1,20}$', message = ("数字のみご入力下さい（最大15桁）　例：09012345678."))
+
+zip_validator = RegexValidator(regex=r'^[0-9０-９]{1,7}$', message = ("7桁の数字のみご入力ください　例: '1234567'"))
   #「 \d → 任意の数字	[0-9]」 「 ^ → 文字列の先頭」、「 $ → 文字列の末尾」
   #取引主体が個人の場合に住所を入れるか検討（選択肢は①入力しない、②郵便番号まで、③全部入力）
 
@@ -56,11 +58,11 @@ class LegalEntity(models.Model):
   ##  以下は、個人も企業も入力必要な項目  ##
   #######################################
 
-  tel_entity = models.CharField(_('電話番号'), max_length=30,
-    null=False, blank=False, default="", validators=[tel_regex])
+  tel_entity = PhoneNumberField(_('電話番号'), max_length=30,
+    null=False, blank=False, default="", validators=[tel_validator])
 
   zip_entity = models.CharField(_('郵便番号'), max_length=15,
-    null=False, blank=False, default="",validators=[zip_regex])
+    null=False, blank=False, default="",validators=[zip_validator])
   #企業の場合、住所は全部入力する
 
   address1 = models.CharField(_('都道府県・区市町村'),
@@ -158,22 +160,24 @@ class BankAccount(models.Model):
   branchCode = models.CharField('支店コード', max_length=3, null=False, blank=False, default="")
   branchName = models.CharField('支店名', max_length=25, null=False, blank=False, default="")
 
-  accountNumber_regex = RegexValidator(regex=r'^[0-9]+$', message = _("口座番号は数字でご入力ください。ex '1234567'"))
-  accountNumber = models.CharField('口座番号', max_length=10, null=False, blank=False, default="", validators=[accountNumber_regex])
+  accountNumber_validator = RegexValidator(regex=r'^[0-9]+$', message = _("口座番号は数字でご入力ください。ex '1234567'"))
+  accountNumber = models.CharField('口座番号', max_length=10, null=False, blank=False, default="", validators=[accountNumber_validator])
 
 
 """ ユーザーが参加する場合の承認ステータス """
 """ パートナーの一人目の承認はQneeが行い、二人目以降はパートナーの権限者が行う """
 """ ゲスト一人目の承認はパートナーが行い、二人目はゲスト内で行う """
 
-class AddStatus(models.IntegerChoices):
+class status(models.IntegerChoices):
 
   """ 承認された参加者かを判定するフラグ """
-  UNPROCCESSED = 0  # 初期値
-  APPLIED = 1       # 申請済み（承認前）
+  UNPROCCESSED = 0    # 初期値
+  ADD_APPLIED = 1     # 申請済み（承認前）
+  ADD_APPROVED = 3    # 承認済み
+  DISAPPROVED = -3    # 否認済み
+  DLT_APPLIED = 5     # 退会申請
+  DLT_APPROVED = 7    # 退会承認
 
-  APPROVED = 3      # 承認済み
-  DISAPPROVED = -3   # 否認済み
 
 class CustomUser(AbstractBaseUser, PermissionsMixin):
 
@@ -235,11 +239,11 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
   type2 = models.IntegerField('属性2',
     null=False, blank=True, default=0, choices=choice2)
 
-  tel_user = models.CharField(_('電話番号'),
-    max_length=30, null=False, blank=False, default="", validators=[tel_regex])
+  tel_user = PhoneNumberField(_('電話番号'),
+    max_length=30, null=False, blank=False, default="", validators=[tel_validator])
   
   zip_user = models.CharField(_('郵便番号'),
-    max_length=15, null=True, blank=True, default="", validators=[zip_regex])
+    max_length=15, null=True, blank=True, default="", validators=[zip_validator])
 
   entity = models.ForeignKey(LegalEntity,
     verbose_name='取引主体',
@@ -259,9 +263,9 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
   is_active = models.BooleanField(_('アクティブ'), default=False)   # 利用規約に同意した時点
 
-  addStatus = models.IntegerField(choices=AddStatus.choices,
+  status = models.IntegerField(choices=status.choices,
     default=0, verbose_name='参加承認')
-  addStatus_char = models.CharField(max_length=20, null=False, blank=False, default="承認待ち", verbose_name='承認状況')
+  status_char = models.CharField(max_length=20, null=False, blank=False, default="承認待ち", verbose_name='承認状況')
 
   # 登録の経過を確認するためのフラグ
   #is_active1 = models.BooleanField(_('アクティブ1'), default=False)  # ユーザー仮登録完了後、メールからのアクセスで本登録開始
@@ -317,6 +321,10 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
 
   def __str__(self):
     return f'{self.email}'
+
+  class Meta:
+    verbose_name = 'ユーザー'  # ← これを指定
+    verbose_name_plural = 'ユーザー'
 
 
 from django.core.validators import FileExtensionValidator
@@ -382,12 +390,12 @@ class CorpInfo(models.Model):
   ##  以下は、個人も企業も入力必要な項目  ##
   #######################################
 
-  tel_entity = models.CharField(_('電話番号'), max_length=30,
-    null=True, blank=True, default="", validators=[tel_regex])
+  tel_entity = PhoneNumberField(_('電話番号'), max_length=30,
+    null=True, blank=True, default="", validators=[tel_validator])
 
   #企業の場合、住所は全部入力する
   zip_entity = models.CharField(_('郵便番号'), max_length=15,
-    null=True, blank=True, default="",validators=[zip_regex])
+    null=True, blank=True, default="",validators=[zip_validator])
 
   address1 = models.CharField(_('都道府県・区市町村'),
     max_length=30,
