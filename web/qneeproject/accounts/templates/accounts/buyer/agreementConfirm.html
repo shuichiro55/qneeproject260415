@@ -40,15 +40,6 @@
       </nav>  
     </div>
     -->
-
-    <div id="loading">
-      <div class="spinner-border text-primary"
-        style="width: 3rem; height: 3rem;"
-        role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-5">処理中です... しばらくお待ちください</p>
-    </div>
     
     <div class ="row justify-content-center mt-2">
       <div class="col-11 col-sm-10 col-md-9">
@@ -97,9 +88,9 @@
 
       <div class="row justify-content-center mt-2">
         <div class="col-11 col-md-8 col-lg-6">
-          <form method="POST"
+          <form method="POST" class="js-submit-form"
             action="{% url 'accounts:agreementConfirm_buyer' %}"
-            id="id_PostForm">
+            id="">
             {% csrf_token %}
 
             <div class="btn-group btn-group-vertical d-flex justify-content-center" data-toggle="buttons">
@@ -189,7 +180,9 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
+  // ==========================================
   // 3秒後にメッセージを消す
+  // ==========================================
   setTimeout(function() {
     console.log('setTimeoutが認識されました');
 
@@ -200,17 +193,45 @@ document.addEventListener('DOMContentLoaded', function() {
   }, 3000); // 3000ミリ秒 = 3秒
 
 
-  // Submitボタンを押下後「しばらくお待ちください。」を表示する
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    console.log('id_PostFormが認識されました');
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        loadingEl.style.display = 'block';
-      }
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
     });
   }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
 
   
   const isAgreed = document.querySelector('#checkbox');

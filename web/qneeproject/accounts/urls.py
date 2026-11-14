@@ -71,12 +71,12 @@ urlpatterns = [
   path('<int:applyUser_id>/userAdd_seller', views.UserAddView_seller.as_view(), name='userAdd_seller'),
   path('<int:applyUser_id>/buyUserAdd_admin', views.BuyUserAddView_admin.as_view(), name='buyUserAdd_admin'),
 
-  # InfoEdit.htmlから呼ばれるView
+  # Settings.htmlから呼ばれるView
   path('userAdd_buyer', views.UserAddView_buyer.as_view(), name='userAdd_buyer'),
   path('userAdd_seller', views.UserAddView_seller.as_view(), name='userAdd_seller'),
   path('buyUserAdd_admin', views.BuyUserAddView_admin.as_view(), name='buyUserAdd_admin'),
 
-  # InfoEdit.htmlから呼ばれるView 261024追加
+  # settings.htmlから呼ばれるView 261024追加
   path('accountDelete_buyer', views.AccountDeleteView_buyer.as_view(), name='accountDelete_buyer'),
   path('accountDelete_seller', views.AccountDeleteView_seller.as_view(), name='accountDelete_seller'),
   #path('buyAccountDelete_admin', views.BuyAccountDeleteView_admin.as_view(), name='buyAccountDelete_admin'),
@@ -106,17 +106,17 @@ urlpatterns = [
   #path('contact_seller/', views.ContactView_seller.as_view(), name='contact_seller'),  # 24/06/30追加
 
   # ★★ 260502 使っているのか確認して削除
-  #path('<int:user_id>/infoEdit_buyer/', views.InfoEditView_buyer.as_view(), name='infoEdit_buyer'),  # 24/08/21追加
-  path('infoEdit_buyer/', views.InfoEditView_buyer.as_view(), name='infoEdit_buyer'),  # 24/08/21追加
+  #path('<int:user_id>/settings_buyer/', views.SettingsView_buyer.as_view(), name='settings_buyer'),  # 24/08/21追加
+  path('settings_buyer/', views.SettingsView_buyer.as_view(), name='settings_buyer'),  # 24/08/21追加
 
-  #path('<int:user_id>/infoEdit_seller/', views.InfoEditView_seller.as_view(), name='infoEdit_seller'),  # 24/08/21追加
-  path('infoEdit_seller/', views.InfoEditView_seller.as_view(), name='infoEdit_seller'),  # 24/08/21追加
+  #path('<int:user_id>/settings_seller/', views.SettingsView_seller.as_view(), name='settings_seller'),  # 24/08/21追加
+  path('settings_seller/', views.SettingsView_seller.as_view(), name='settings_seller'),  # 24/08/21追加
 
-  #path('<int:user_id>/infoEdit_admin/', views.InfoEditView_admin.as_view(), name='infoEdit_admin'),  # 24/08/21追加
-  path('infoEdit_admin/', views.InfoEditView_admin.as_view(), name='infoEdit_admin'),  # 26/2/20追加
+  #path('<int:user_id>/settings_admin/', views.SettingsView_admin.as_view(), name='settings_admin'),  # 24/08/21追加
+  path('settings_admin/', views.SettingsView_admin.as_view(), name='settings_admin'),  # 26/2/20追加
 
-  #path('<int:user_id>/<int:entity_id>/infoEdit_buyer/', views.InfoEditView_buyer.as_view(), name='info_buyer_seller'),  # 25/05/15追加
-  #path('infoEdit_buyer/', views.InfoEditView_seller.as_view(), name='infoEdit_buyer'),  # 25/05/15追加
+  #path('<int:user_id>/<int:entity_id>/settings_buyer/', views.SettingsView_buyer.as_view(), name='settings_buyer'),  # 25/05/15追加
+  #path('settings_buyer/', views.SettingsView_seller.as_view(), name='settings_buyer'),  # 25/05/15追加
 
   path('bankAccountCreate_before/<token>', views.BankAccountCreateView_before.as_view(), name='bankAccountCreate_before'),  # 24/07/14追加
   ## <int:entity_id>だけでよくないか、BankAccountCreateView_beforeでtx_idからentityを抽出している 24/07/21

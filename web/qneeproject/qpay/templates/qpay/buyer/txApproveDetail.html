@@ -40,7 +40,7 @@
       </ol>
     </nav>
 
-    <div id="loading">
+    <div id="js-loading-overlay" class="d-none">
       <div class="spinner-border text-primary"
         style="width: 3rem; height: 3rem;"
         role="status">
@@ -191,8 +191,8 @@
             <div class="col-9 mx-0 px-0">
               <form method="POST"
                 action="{% url 'qpay:txApproveDetail_buyer' tx.pk %}"
-                id="id_PostForm"
-                class="p-0 m-0"
+                class="js-submit-form p-0 m-0"
+                id=""
                 style="background-color: transparent !important;
                   border-color:transparent !important;">
   
@@ -366,9 +366,11 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
-  console.log('スクリプトは認識しているようです。');
+  console.log('DOMContentLoaded in txApproveDetail.html が認識されました。');
 
+  // ==========================================
   // 3秒後にメッセージを消す
+  // ==========================================
   setTimeout(function() {
     console.log('setTimeoutが認識されました');
 
@@ -378,16 +380,47 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }, 3000); // 3000ミリ秒 = 3秒
 
-  // Submitボタンを押下後「しばらくお待ちください。」を表示する
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        loadingEl.style.display = 'block';
-      }
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
     });
   }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+  
 
   //document.getElementById('id_PostForm').addEventListener('submit', function() {
   //  document.getElementById('loading').style.display = 'block';

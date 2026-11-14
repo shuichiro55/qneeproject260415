@@ -6,7 +6,8 @@ from django.contrib.auth.views import \
   LoginView, PasswordChangeView, \
   PasswordResetView, PasswordResetDoneView, PasswordResetConfirmView
 
-from .models import CustomUser, LegalEntity, BankAccount, CorpInfo
+from .models import CustomUser, LegalEntity, \
+  BankAccount, CorpInfo, AccountHistory
 from qpay.models import QpayTx
 from send.models import InvitationSets
 
@@ -20,13 +21,13 @@ from .form import \
   MyLoginForm, \
   UserCreateForm_buyer, UserCreateForm_seller, UserCreateForm_admin, \
   EntitySetForm_buyer, EntityCreateForm_buyer, PermissionUpdateForm_buyer,\
-  EntitySetForm_seller, EntityCreateForm_seller, PermissionUpdateForm_seller,\
-  PermissionUpdateForm_admin, \
+  EntitySetForm_seller, EntityCreateForm1_seller, EntityCreateForm2_seller, \
+  PermissionUpdateForm_seller, PermissionUpdateForm_admin, \
   BankSelectForm, BankAccountForm, \
   AgreementConfirmForm_buyer, AgreementConfirmForm_seller, \
   MyPasswordChangeForm, ProfileEditForm_buyer, ProfileEditForm1_seller, ProfileEditForm2_seller, \
-  InfoEvidenceForm, SendbackInfoForm_corpInfo, JudgeReasonForm, \
-  AccountDeleteForm_indiv, AccountDeleteForm_corp
+  InfoEvidenceForm, SendbackInfoForm_corpInfo, ReasonCommentForm, \
+  AccountDeleteForm_user, AccountDeleteForm_entity
 
 
 from django.contrib.sites.shortcuts import get_current_site
@@ -603,33 +604,32 @@ class UserCreateView_buyer(generic.CreateView):
       #user.email = self.request.user
       user.type1 = 1  # パートナー：1、ゲスト：2、Qnee：3で登録 25/04/27
       user.type2 = 2  # 個人：1、法人：2 25/04/27追加
-
       user.save()
- 
-      print(f'ここまで来てる1 email={user.email} type2={user.type2} user.pk={user.pk} usr.passsword= {user.password}（def post if form.is_valid in class UserCreateView_buyer）')
 
-    
-      ### あとでsend_mailに切り替えるか検討 2025/04/27
-      current_site = get_current_site(self.request)
-      domain = current_site.domain
-      context1 = {
-        'protocol': self.request.scheme,
-        'domain': domain,
-        'token': dumps(user.pk),
-        'user': user,
-      }
+      context1 = { 'token': dumps(user.pk), 'user': user} # 申請者のuser.pkを維持する
 
-      subject = render_to_string('accounts/buyer/mail/userTempRegister_subject.txt', context1)
-      message = render_to_string('accounts/buyer/mail/userTempRegister_message.txt', context1)
+      # --- 20261104修正: メール送信の例外処理を追加 --- 
+      try:
+        utils.sendEmail_common('accounts/buyer/mail/userTempRegister', '', [user.email], context1)
+        print(f'context1={context1}, メールアドレス:{user.email} in UserCreateView_buyer def post after form.is_valid()')
 
-      print(context1)
-      print(f'メールアドレス：{user.email}')
-      user.email_user(subject, message)
+        context2 = {
+          'flag_step': 2,
+        }
+        return TemplateResponse(request, 'accounts/buyer/userCreate.html', context2)
 
-      context2 = {
-        'flag_step': 2,
-      }
-      return TemplateResponse(request, 'accounts/buyer/userCreate.html', context2)
+      except Exception as e:
+        print(f'Error occurred while sending email: {e}')
+
+        # メール送信自体に失敗した場合の処理
+        print(f"メール送信エラー: {e}")
+        user.delete() # ロールバック（userデータを消去）
+
+        messages.add_message(self.request, messages.ERROR,
+          "メールの送信に失敗しました。アドレスに誤りがないか確認するか、しばらく経ってからお試しください。",)
+
+        context = { "flag_step": 1, "form": form, }
+        return render(request, "accounts/buyer/userCreate.html", context)
 
     else:
     
@@ -676,33 +676,34 @@ class UserCreateView_seller(generic.CreateView):
 
       #user.email = self.request.user
       user.type1 = 2  # パートナー：1、ゲスト：2、Qnee：3で登録 25/04/27
-
       user.save()
 
-      ### あとでsend_mailに切り替えるか検討 2025/04/27
-      current_site = get_current_site(self.request)
-      domain = current_site.domain
-      context1 = {
-        'protocol': self.request.scheme,
-        'domain': domain,
-        'token': dumps(user.pk),
-        'user': user,
-      }
+      context1 = {'token': dumps(user.pk), 'user': user} # 申請者のuser.pkを維持する
 
-      subject = render_to_string('accounts/seller/mail/userTempRegister_subject.txt', context1)
-      message = render_to_string('accounts/seller/mail/userTempRegister_message.txt', context1)
+      # --- 20261104修正: メール送信の例外処理を追加 --- 
+      try:
+        utils.sendEmail_common('accounts/seller/mail/userTempRegister', '', [user.email], context1)
+        print(f'context1={context1}, メールアドレス:{user.email} in UserCreateView_seller')
 
-      print(context1)
-      print(f'メールアドレス：{user.email}')
-      user.email_user(subject, message)
-     
-      context2 = {
-        'flag_step': 2,
-      }
-      return TemplateResponse(request, 'accounts/seller/userCreate.html', context2)
+        context2 = {
+          'flag_step': 2,
+        }
+        return TemplateResponse(request, 'accounts/seller/userCreate.html', context2)
 
-    else:
-  
+      except Exception as e:
+        print(f'Error occurred while sending email: {e}')
+
+        # メール送信自体に失敗した場合の処理
+        print(f"メール送信エラー: {e}")
+        user.delete() # ロールバック（userデータを消去）
+
+        messages.add_message(self.request, messages.ERROR,
+          "メールの送信に失敗しました。アドレスに誤りがないか確認するか、しばらく経ってからお試しください。",)
+
+        context = { "flag_step": 1, "form": form, }
+        return render(request, "accounts/seller/userCreate.html", context)
+
+    else: 
       print(f'ここ来てる2（def post if form.is_valid=FALSE in class UserCreateView_seller）')
       messages.add_message(self.request, messages.ERROR, form.errors) 
 
@@ -756,32 +757,32 @@ class UserCreateView_admin(generic.CreateView):
         type1=3, type2=2,)
       
       user.entity = entity
-
       user.save()
 
-      print(f'ここまで来てる1 email={user.email} type2={user.type2} user.pk={user.pk} usr.passsword= {user.password}（def post if form.is_valid in class UserCreateView1_admin）')
+      context1 = { 'token': dumps(user.pk), 'user': user} # 申請者のuser.pkを維持する
 
-      ### あとでsend_mailに切り替えるか検討 2025/04/27
-      current_site = get_current_site(self.request)
-      domain = current_site.domain
-      context1 = {
-        'protocol': self.request.scheme,
-        'domain': domain,
-        'token': dumps(user.pk),
-        'user': user,
-      }
+      # --- 20261104修正: メール送信の例外処理を追加 --- 
+      try:
+        utils.sendEmail_common('accounts/admin/mail/userTempRegister', '', [user.email], context1)
+        print(f'context1={context1}, メールアドレス:{user.email} in UserCreateView_admin')
 
-      subject = render_to_string('accounts/admin/mail/userTempRegister_subject.txt', context1)
-      message = render_to_string('accounts/admin/mail/userTempRegister_message.txt', context1)
+        context2 = {
+          'flag_step': 2,
+        }
+        return TemplateResponse(request, 'accounts/admin/userCreate.html', context2)
 
-      print(context1)
-      print(f'メールアドレス：{user.email}')
-      user.email_user(subject, message)
+      except Exception as e:
+        print(f'Error occurred while sending email: {e}')
 
-      context2 = {
-        'flag_step': 2,
-      }
-      return TemplateResponse(request, 'accounts/admin/userCreate.html', context2)
+        # メール送信自体に失敗した場合の処理
+        print(f"メール送信エラー: {e}")
+        user.delete() # ロールバック（userデータを消去）
+
+        messages.add_message(self.request, messages.ERROR,
+          "メールの送信に失敗しました。アドレスに誤りがないか確認するか、しばらく経ってからお試しください。",)
+
+        context = { "flag_step": 1, "form": form, }
+        return render(request, "accounts/admin/userCreate.html", context)
 
     else:
   
@@ -921,7 +922,7 @@ class EntityCreateView_buyer(generic.CreateView):
 
           init_dict = {
             'entityname' : cleaned_data['entityname'],
-            'representitive' : cleaned_data['representitive'],
+            'representative' : cleaned_data['representative'],
             'tel_entity' : cleaned_data['tel_entity'],
             
             'zip_entity' : cleaned_data['zip_entity'],
@@ -976,7 +977,7 @@ class EntityCreateView_buyer(generic.CreateView):
         #entity.entityname = form.entityname 
         # この式はエラー（'EntityCreateForm_buyer' object has no attribute 'entityname'）
 
-        entity.representitive = self.request.POST['representitive']
+        entity.representative = self.request.POST['representative']
         entity.tel_entity = self.request.POST['tel_entity']
         entity.zip_entity = self.request.POST['zip_entity']
         entity.address1 = self.request.POST['address1']
@@ -1318,7 +1319,6 @@ class EntityCreateView_seller(generic.CreateView):
   """ def getでは、メールから本登録に進む場合に呼ばれ、
       ①新規ゲスト登録か、②既存ゲストにユーザー追加を選択するテンプレートを送る """
 
-  form_class = EntityCreateForm_seller
   template_name = 'accounts/seller/entityCreate.html'
   timeout_seconds = getattr(settings, 'ACTIVATION_TIMEOUT_SECONDS', 60*60*72)
 
@@ -1378,7 +1378,7 @@ class EntityCreateView_seller(generic.CreateView):
       context = {
         'flag_step': 1,
         'user': user,
-        'form': self.form_class(),
+        'form': EntityCreateForm1_seller(),
       }
       # ★★ userの住所を登録するようにする 25/09/23
 
@@ -1423,7 +1423,7 @@ class EntityCreateView_seller(generic.CreateView):
     if next1_indiv != None:
 
       user = UserModel.objects.get(pk=next1_indiv.split('_')[1]) 
-      form = self.form_class(request.POST)
+      form = EntityCreateForm1_seller(request.POST)
       
       if next1_indiv.find('ToConfirm') >= 0:
 
@@ -1456,6 +1456,8 @@ class EntityCreateView_seller(generic.CreateView):
 
         else: #バリデーションエラーの時に通る
 
+          # 入力値にエラーがあった場合の処理（必要に応じて）
+          print(form.errors)
           print(f'ここ来てる3（def post after if not form.is_valid in class EntityCreateView_seller）')
           return TemplateResponse(self.request, 'accounts/seller/entityCreate.html',
             {'flag_step': 1, 'user':user, 'form':form})
@@ -1486,6 +1488,9 @@ class EntityCreateView_seller(generic.CreateView):
 
         entity.tel_entity = self.request.POST.get('tel_user')
         entity.zip_entity = self.request.POST.get('zip_user')
+        entity.address1 = self.request.POST.get('address1')
+        entity.address2 = self.request.POST.get('address2')
+        entity.address3 = self.request.POST.get('address3')
 
         # type1、type2はCustomUserとLegalEntityで双方で管理
         # type1；発注者／受注者、type2：個人／法人
@@ -1551,14 +1556,15 @@ class EntityCreateView_seller(generic.CreateView):
         context = {
           'flag_step': 1,
           'user': user,
-          'form': self.form_class(initial=init_dict),
+          'form': EntityCreateForm2_seller(initial=init_dict),
         }
         # ★★ Entityの住所を登録するようにする 25/09/23
 
         return render(self.request, 'accounts/seller/entityCreate.html', context)
 
 
-      form = self.form_class(request.POST, userType2=user.type2)
+      #form = self.form_class(request.POST, userType2=user.type2)
+      form = EntityCreateForm2_seller(request.POST)
 
       if next1_corp.find('ToConfirm') >= 0:
       
@@ -1566,31 +1572,32 @@ class EntityCreateView_seller(generic.CreateView):
         # 下記①、②、③の順で実行
         # ①.is_valid()、②フォームでのclean、clean_<field>、③form.cleaned_data[]に格納
 
-          cleaned_data = form.cleaned_data
-          address1 =cleaned_data['address1']
-          print(f'address1={address1}')
+          #cleaned_data = form.cleaned_data
+          #address1 =cleaned_data['address1']
+          #print(f'address1={address1}')
 
-          init_dict = {
-            'entityname' : cleaned_data['entityname'],
-            'representitive' : cleaned_data['representitive'],
-            'tel_entity' : cleaned_data['tel_entity'],
-            'zip_entity' : cleaned_data['zip_entity'],
-            'address1' : cleaned_data['address1'],
-            'address2' : cleaned_data['address2'],
-            'address3' : cleaned_data['address3'],
+          #init_dict = {
+          #  'entityname' : cleaned_data['entityname'],
+          #  'representative' : cleaned_data['representative'],
+          #  'tel_entity' : cleaned_data['tel_entity'],
+          #  'zip_entity' : cleaned_data['zip_entity'],
+          #  'address1' : cleaned_data['address1'],
+          #  'address2' : cleaned_data['address2'],
+          #  'address3' : cleaned_data['address3'],
 
-            'lastname' : cleaned_data['lastname'],
-            'lastname_kana' : cleaned_data['lastname_kana'],
-            'firstname' : cleaned_data['firstname'],
-            'firstname_kana' : cleaned_data['firstname_kana'],
-            'tel_user' : cleaned_data['tel_user'],
-            'department' : cleaned_data['department'],
-            'title' : cleaned_data['title'],
-          }
+          #  'lastname' : cleaned_data['lastname'],
+          #  'lastname_kana' : cleaned_data['lastname_kana'],
+          #  'firstname' : cleaned_data['firstname'],
+          #  'firstname_kana' : cleaned_data['firstname_kana'],
+          #  'tel_user' : cleaned_data['tel_user'],
+          #  'department' : cleaned_data['department'],
+          #  'title' : cleaned_data['title'],
+          #}
+
           context = {
             'flag_step': 2,
             'user': user,
-            'form' : self.form_class(initial=init_dict),
+            'form' : form, # EntityCreateForm2_seller(initial=init_dict),
           }         
           return TemplateResponse(
             self.request, 'accounts/seller/entityCreate.html', context)
@@ -1612,7 +1619,7 @@ class EntityCreateView_seller(generic.CreateView):
         #　entity.entityname = form.entityname 
         # 上式はエラー（'EntityCreateForm_buyer' object has no attribute 'entityname'）
 
-        entity.representitive = self.request.POST.get('representitive')
+        entity.representative = self.request.POST.get('representative')
         entity.tel_entity = self.request.POST.get('tel_entity')
         entity.zip_entity = self.request.POST.get('zip_entity')
         entity.address1 = self.request.POST.get('address1')
@@ -1874,14 +1881,14 @@ class AgreementConfirmView_seller(generic.UpdateView):
 
         if sellEntity.termsConsent == False:
           sellEntity.termsConsent = True
-          sellEntity.termsConsent = timezone.now()
+          sellEntity.termsConsent_at = timezone.now()
 
         applyUser.termsConsent = True
         applyUser.termsConsent_at = timezone.now()
 
         #entity.email = user.email
 
-        applyUsersellEntity.save()
+        applyUser.save(); sellEntity.save()
 
         if applyUser.type2 == 1: # 個人ゲストの場合は承認受けず
 
@@ -2061,7 +2068,7 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
       context = {
         'loginUser': loginUser,
         'applyUsers': applyUsers,
-        'form': JudgeReasonForm()
+        'form': ReasonCommentForm()
       }
       return TemplateResponse(request, 'accounts/buyer/userAdd.html', context)
 
@@ -2106,6 +2113,15 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
         messages.add_message(self.request,
           messages.SUCCESS, "あなたの承認で新しいユーザーが加わりました。") 
 
+        # ユーザー参加のパートナーに承認後、履歴をとる 261112追加
+        acchist = AccountHistory.objects.create(
+          type1=applyUser.type1, type2=applyUser.type2, event_type='参加',
+          email_backup=applyUser.email, 
+          personname_backup=applyUser.personname,
+          entityname_backup=applyUser.entity.entityname,
+          operator_type1=1, # 処理者がパートナーを示す
+          operator_backup=loginUser.personname + "/" + loginUser.email,)
+        acchist.save()
 
         # メールからアプリに入る場合、対象データだけの処理結果を表示
         if self.request.session.get('flag_frWhere') == 1:
@@ -2130,10 +2146,12 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
           return TemplateResponse(request, 'accounts/buyer/userAdd.html', context)
         
 
-      else: # ここは通らないはず
+      else: # ここは通らないはず（承認ボタンが2重に押された場合は通る）
 
-        messages.add_message(self.request,
-          messages.WARNING, "システムエラー（想定外の処理となっています）。") 
+        if loginUser.status == 3:
+          messages.add_message(self.request, messages.ERROR, "既に承認ボタンが押されています。") 
+        if loginUser.status == -3:
+          messages.add_message(self.request, messages.ERROR, "既に否認がなされています。") 
         
         loginUser = UserModel.objects.get(email=self.request.user)
 
@@ -2163,7 +2181,7 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
     if next.find('ToRefuseUser') >= 0:
       print(f'pass2 if ToRefuseUser in UserAddView_buyer')
 
-      form_JudgeReason = JudgeReasonForm(self.request.POST)
+      form_ReasonComment = ReasonCommentForm(self.request.POST)
       loginUser = UserModel.objects.get(email=self.request.user)
       applyUser = UserModel.objects.get(pk=next.split('_')[1])
       #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
@@ -2175,23 +2193,31 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
       # 初期値として空の辞書またはデフォルト値を設定
       context = {'message': ''} 
 
-      if form_JudgeReason.is_valid():
-        cleaned_data = form_JudgeReason.cleaned_data  # date ではなく data に修正
+      if form_ReasonComment.is_valid():
+        cleaned_data = form_ReasonComment.cleaned_data  # date ではなく data に修正
 
         check = cleaned_data['reason_check']
         if check == True:
           print('pass1 after if check == checked')
-          message = cleaned_data['reason_message']
+          message = cleaned_data['reason_comment']
           context = { 'message': message }
       else:
         # 入力値にエラーがあった場合の処理（必要に応じて）
-        print(form_JudgeReason.errors)
+        print(form_ReasonComment.errors)
 
       # 否認されたことを通知する
       utils.sendEmail_common('accounts/buyer/mail/userAddReplyNo', '', [applyUser.email], context)
       
-      """ データを削除する """
-      """ ★★ 20261018 参加の否認・退会については別途データを保存する（要開発） """
+      # ユーザー参加のパートナーによる否認後、履歴をとる 261112追加
+      acchist = AccountHistory.objects.create(
+        type1=applyUser.type1, type2=applyUser.type2, event_type='否認',
+        email_backup=applyUser.email, 
+        personname_backup=applyUser.personname,
+        entityname_backup=applyUser.entity.entityname,
+        operator_type1=1, # 処理者がパートナーを示す
+        operator_backup=loginUser.personname + "/" + loginUser.email,)
+      acchist.save()
+
       applyUser.delete()
 
       # メールからアプリに入る場合、対象データだけの処理結果を表示
@@ -2309,7 +2335,6 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
       }
       return TemplateResponse(request, 'accounts/seller/permissionUpdate.html', context)
     
-
     if next.find('ToApproveUser') >= 0:
 
       loginUser = UserModel.objects.get(email=self.request.user)
@@ -2319,7 +2344,7 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
 
       if applyUser.status == 1 or applyUser.status == -3:
 
-        applyUser.status = 3    # パートナー内でユーザー追加が承認された時点
+        applyUser.status = 3    # ゲスト内でユーザー追加が承認された時点
         applyUser.status_char = '承認済み'
         applyUser.is_active = True #ここでログインできるようになる
 
@@ -2329,13 +2354,25 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
 
         messages.add_message(self.request,
           messages.SUCCESS, "あなたの承認で新しいユーザーが加わりました。") 
-        
+
+        # ユーザー参加のゲストによる承認後、履歴をとる 261112追加
+        acchist = AccountHistory.objects.create(
+          type1=applyUser.type1, type2=applyUser.type2, event_type='参加',
+          email_backup=applyUser.email, 
+          personname_backup=applyUser.personname,
+          entityname_backup=applyUser.entity.entityname,
+          operator_type1=2, # 処理者がゲストを示す
+          operator_backup=loginUser.personname + "/" + loginUser.email,)
+        acchist.save()
+
         return TemplateResponse(request, 'accounts/seller/mypage.html')
 
-      else: # ここは通らないはず
+      else: # 基本ここは通らないはず（2重に承認ボタンが押されると通る）
 
-        messages.add_message(self.request,
-          messages.WARNING, "既に否認がなされています。") 
+        if loginUser.status == 3:
+          messages.add_message(self.request, messages.ERROR, "既に承認ボタンが押されています。") 
+        if loginUser.status == -3:
+          messages.add_message(self.request, messages.ERROR, "既に否認がなされています。") 
 
         if self.request.session.get('flag_frWhere') == 1:
           context = {
@@ -2370,6 +2407,16 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
 
       # 否認されたことを通知する
       utils.sendEmail_common('accounts/seller/mail/userAddReplyNo', '', [applyUser.email])
+
+      # ユーザー参加のゲストによる否認後、履歴をとる 261112追加
+      acchist = AccountHistory.objects.create(
+        type1=applyUser.type1, type2=applyUser.type2, event_type='否認',
+        email_backup=applyUser.email, 
+        personname_backup=applyUser.personname,
+        entityname_backup=applyUser.entity.entityname,
+        operator_type1=2, # 処理者がゲストを示す
+        operator_backup=loginUser.personname + "/" + loginUser.email,)
+      acchist.save()
 
       if self.request.session.get('flag_frWhere') == 1:
         context = {
@@ -2467,6 +2514,7 @@ class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
       print(f'cnt_applyUsers={cnt_applyUsers} in BuyUserAddView_admin')
       print(f'applyUsers={applyUsers} in BuyUserAddView_admin')
 
+
       context = {
         'loginUser': loginUser,
         'applyUsers': applyUsers,
@@ -2513,6 +2561,16 @@ class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
 
         messages.add_message(self.request, messages.SUCCESS,
           applyUser.entity.entityname + "が、新しいパートナーとなりました。") 
+
+        # パートナー参加のQnee承認後、履歴をとる 261112追加
+        acchist = AccountHistory.objects.create(
+          type1=applyUser.type1, type2=applyUser.type2, event_type='参加',
+          email_backup=applyUser.email, 
+          personname_backup=applyUser.personname,
+          entityname_backup=applyUser.entity.entityname,
+          operator_type1=3, # 処理者がQneeを示す
+          operator_backup=loginUser.personname + "/" + loginUser.email,)
+        acchist.save()
 
         if self.request.session.get('flag_frWhere') == 1:
           context = {
@@ -2642,7 +2700,7 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
       context = {
         'loginUser': loginUser,
         'applyUsers': applyUsers,
-        'form': JudgeReasonForm()
+        'form': ReasonCommentForm()
       }
       return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)
 
@@ -2651,7 +2709,6 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
 
     next = self.request.POST.get('next', '')
     
-
     if next.find('ToApproveUser') >= 0:
       print(f'pass1 if ToApproveUser in AccountDeleteView_buyer')
 
@@ -2732,7 +2789,7 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
     if next.find('ToRefuseUser') >= 0:
       print(f'pass2 if ToRefuseUser in AccountDeleteView_buyer')
 
-      form_JudgeReason = JudgeReasonForm(self.request.POST)
+      form_ReasonComment = ReasonCommentForm(self.request.POST)
       loginUser = UserModel.objects.get(email=self.request.user)
       applyUser = UserModel.objects.get(pk=next.split('_')[1])
       #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
@@ -2744,17 +2801,17 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
       # 初期値として空の辞書またはデフォルト値を設定
       context = {'message': ''} 
 
-      if form_JudgeReason.is_valid():
-        cleaned_data = form_JudgeReason.cleaned_data  # date ではなく data に修正
+      if form_ReasonComment.is_valid():
+        cleaned_data = form_ReasonComment.cleaned_data  # date ではなく data に修正
 
         check = cleaned_data['reason_check']
         if check == True:
           print('pass1 after if check == checked')
-          message = cleaned_data['reason_message']
-          context = { 'message': message }
+          comment = cleaned_data['reason_comment']
+          context = { 'comment': comment }
       else:
         # 入力値にエラーがあった場合の処理（必要に応じて）
-        print(form_JudgeReason.errors)
+        print(form_ReasonComment.errors)
 
       # 否認されたことを通知する
       utils.sendEmail_common('accounts/buyer/mail/accountDeleteReplyNo', '', [applyUser.email], context)
@@ -2797,94 +2854,183 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
   """ ② ユーザーの各種設定から対応するとき（flag_frWhere==2） """
 
   model = CustomUser
+  template_name = 'accounts/seller/accountDelete.html' # TemplateViewの標準的な指定方法
+  login_url = '/accounts/login_seller/'  # LoginRequiredMixinで弾かれたとの遷移画面
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
     loginUser = UserModel.objects.get(email=self.request.user)
+    members = UserModel.objects.filter(entity=loginUser.entity)
+    cnt_members = members.count()
 
-    context = {
-      'loginUser': loginUser,
-      'form_indiv': AccountDeleteForm_indiv(),
-      'form_corp': AccountDeleteForm_corp(),
-    }
-    return TemplateResponse(request, 'accounts/seller/accountDelete.html', context)
+    print(f'pass-0 def get in AccountDeleteView_seller')
+
+    """ 個人の退会する場合 """
+    if loginUser.type2 == 1:
+
+      context = {
+        'loginUser': loginUser,
+        'cnt_members': cnt_members,
+        'form_entity': AccountDeleteForm_entity(),
+      }
+      return TemplateResponse(request, 'accounts/seller/accountDelete_indiv.html', context)
+
+    if loginUser.type2 == 2:
+      others = UserModel.objects.filter(~Q(pk=loginUser.pk), entity=loginUser.entity)
+      cnt_authorizedOthers = UserModel.objects.filter(
+        ~Q(pk=loginUser.pk), entity=loginUser.entity, canApproveAll=True).count()
+
+      print(f'こことおるでしょ！ cnt_authorizedOthers={cnt_authorizedOthers}')
+
+      context = {
+        'loginUser': loginUser,
+        'others': others,
+        'cnt_members': cnt_members,
+        'cnt_authorizedOthers': cnt_authorizedOthers,
+        'form_entity': AccountDeleteForm_entity(), # form_entityはエンティティ削除が伴う退会
+        'form_user': AccountDeleteForm_user(), # form_userはユーザーのみ退会（エンティティは残る）
+      }
+      return TemplateResponse(request, 'accounts/seller/accountDelete_corp.html', context)
 
 
   def post(self, request, **kwargs):
 
-    BtnAction = self.request.POST.get('BtnAction', '')
-    
+    btnAction = self.request.POST.get('btnAction', '')
+    print(f'pass0 btnAction={btnAction} if ToDeleteUser in AccountDeleteView_seller')    
 
-    if next.find('ToDeleteUser') >= 0:
+    if 'ToDeleteUser&Entity' in btnAction:
 
-      print(f'pass1 if ToDeleteUser in AccountDeleteView_seller')
+      """ ユーザーとエンティティの双方を削除する場合 """
+      """ ① 個人登録している場合（from accountDelete_indiv.html） """
+      """ ② 法人登録でメンバーが一人の場合（from accountDelete_corp.html） """
 
+      print(f'pass1 after if ToDeleteUser&Entity in btnAction in AccountDeleteView_seller')
+
+      form_entity = AccountDeleteForm_entity(self.request.POST)
       loginUser = UserModel.objects.get(email=self.request.user)
-      sellEntity = LegalEntity.objects.get(pk=loginUser.entity_id)
 
-      # ★★ 20261025　要開発
-      # ユーザーのデータを削除し、削除記録を保存する
-      # パートナーとの契約が継続している場合は処理を進めるか確認する
+      if form_entity.is_valid():
 
-      return HttpResponseRedirect(reverse_lazy('accounts:accountDelete_buyer'))
+        selectedValue = form_entity.cleaned_data.get('entityReason_radio')
+        if selectedValue == 'other':
+          print(f'pass2 after if form.is_valid==True in AccountDeleteView_seller')
+          reason = form_entity.cleaned_data['reason_comment']
+        else:
+          reason = dict(form_entity.fields['entityReason_radio'].choices).get(selectedValue)
+        print(f'reason={reason} in AccountDeleteView_seller')
+        
+        message = form_entity.cleaned_data['message']
+        print(f'message={message} in AccountDeleteView_seller')
 
-
-    if next.find('ToRefuseUser') >= 0:
-      print(f'pass2 if ToRefuseUser in AccountDeleteView_seller')
-
-      form_JudgeReason = JudgeReasonForm(self.request.POST)
-      loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.get(pk=next.split('_')[1])
-      #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
-
-      #applyUser.status = -3
-      #applyUser.status_char = "否認済み"
-      #applyUser.save()
-
-      # 初期値として空の辞書またはデフォルト値を設定
-      context = {'message': ''} 
-
-      if form_JudgeReason.is_valid():
-        cleaned_data = form_JudgeReason.cleaned_data  # date ではなく data に修正
-
-        check = cleaned_data['reason_check']
-        if check == True:
-          print('pass1 after if check == checked')
-          message = cleaned_data['reason_message']
-          context = { 'message': message }
       else:
         # 入力値にエラーがあった場合の処理（必要に応じて）
-        print(form_JudgeReason.errors)
+        print(form_entity.errors)
+        if loginUser.type2 == 1:
+          return TemplateResponse(request,
+            'accounts/seller/accountDelete_indiv.html', {'form_entity': form_entity})
+        else:
+          return TemplateResponse(request,
+            'accounts/seller/accountDelete_corp.html', {'form_entity': form_entity})
+ 
+      entity = UserModel.objects.filter(entity=loginUser.entity)
+      if loginUser.type2 == 1: entity.delete()     
+      if loginUser.type2 == 2:
+        if UserModel.objects.filter(entity=loginUser.entity).count() == 1:
+          """ 法人のメンバーが一人であることを確認（そのはずだが念のため） """
+          entity.delete()
+        else:
+          messages.add_message(request, messages.ERROR,
+            "他メンバーが存在します。パートナーの退会の前に他メンバーの登録抹消をお願いします。")
+          return TemplateResponse(request,
+            'accounts/seller/accountDelete_corp.html', {'form_entity': form_entity})
 
-      # 否認されたことを通知する
-      utils.sendEmail_common('accounts/seller/mail/accountDeleteReplyNo', '', [applyUser.email], context)
-      
-      """ データを削除する """
-      """ ★★ 20261018 参加の否認・退会については別途データを保存する（要開発） """
-      applyUser.delete()
 
-      # メールからアプリに入る場合、対象データだけの処理結果を表示
-      if self.request.session.get('flag_frWhere') == 1:
-        print(f'pass2-1 if ToRefuseUser & flag_frWhere==1, applyUser.in accountDelete_seller')
-        context = {
-          'loginUser': loginUser,
-        }     
-        return TemplateResponse(request, 'accounts/seller/accountDelete.html', context)
+      # ユーザー・エンティティを削除前に履歴をとる
+      acchist = AccountHistory.objects.create(
+        type1=loginUser.type1, type2=loginUser.type2, event_type='退会',
+        email_backup=loginUser.email, 
+        personname_backup=loginUser.personname,
+        entityname_backup=loginUser.entity.entityname,
+        operator_type1=2, # 処理者がゲストを示す
+        operator_backup=loginUser.personname + "/" + loginUser.email,
+        reason=reason, message=message)
+      acchist.save()
+
+      loginUser.delete()
+
+      context = { 'loginUser':loginUser, 'reason':reason, 'message':message }
+      utils.sendEmail_common('accounts/seller/mail/entityDeleteDone', '', [loginUser.email], context)
+
+      messages.add_message(request, messages.SUCCESS,
+        "退会処理が完了しました。またのご利用を待ちしております。") 
+
+      return HttpResponseRedirect(reverse_lazy('accounts:login_seller',))
+
+    
+    if 'ToDeleteUser' in btnAction:
+
+      """ エンティティは削除せず、ユーザーだけ削除する場合（from accountDelete_corp.html） """
+      """ ① 法人登録でログインユーザーのみ退会する場合（targetUser=loginUser） """
+      """ ② 法人登録で他メンバーを抹消する場合（targetUser≠loginUser） """
+
+      print(f'pass0 if ToDeleteEntity in AccountDeleteView_seller')
+      form_user = AccountDeleteForm_user(self.request.POST)
+
+      loginUser = UserModel.objects.get(email=self.request.user)
+      targetUser_id = btnAction.split('_')[1]      
+      targetUser = UserModel.objects.get(pk=targetUser_id)
+
+      # ユーザー退会により権限者が不在とならないようにする
+      if UserModel.objects.filter(
+        ~Q(pk=loginUser.pk), entity=targetUser.entity, canApproveAll=True).exists() == False:
+        messages.add_message(request, messages.ERROR,
+          "退会前に、他のユーザーに「すべての権限」を付与してください。") 
+        return TemplateResponse(request,
+          'accounts/seller/accountDelete_corp.html', {'form_user': form_user})
 
 
-      # mypageから処理する場合は、全ユーザーの状況を表示する
-      if self.request.session.get('flag_frWhere') == 2:
-        loginUser = UserModel.objects.get(email=self.request.user)
+      if form_user.is_valid():
 
-        applyUsers =UserModel.objects.filter(
-          Q(entity=loginUser.entity)
-          & (Q(status=1) | Q(status=-3))).order_by('-created_at')
+        selectedValue = form_user.cleaned_data.get('userReason_radio')
+        if selectedValue == 'other':
+          print(f'pass2 after if form.is_valid==True in AccountDeleteView_seller')
+          reason = form_user.cleaned_data['reason_comment']
+        else:
+          reason = dict(form_user.fields['entityReason_radio'].choices).get(selectedValue)
+        print(f'reason={reason} in AccountDeleteView_seller')
+        
+        message = form_user.cleaned_data['message']
 
-        context = {
-          'loginUser': loginUser,
-          'applyUsers': applyUsers,
-        }
-        return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)    
+      else:
+        # 入力値にエラーがあった場合の処理（必要に応じて）
+        print(form_user.errors)
+        return TemplateResponse(request,
+          'accounts/seller/accountDelete_entity.html', {'form_user': form_user})
+
+      # 登録抹消したことを処理者に伝える
+      context = { 'loginUser':loginUser, 'targetUser':targetUser, 'reason':reason, 'message':message }
+      utils.sendEmail_common('accounts/seller/mail/userDeleteDone', '', [loginUser.email], context)
+      targetUserName = targetUser.personname
+
+
+      # ユーザー・アカウント削除前に履歴をとる
+      acchist = AccountHistory.objects.create(
+        type1=targetUser.type1, type2=targetUser.type2, event_type='退会',
+        email_backup=targetUser.email, 
+        personname_backup=targetUser.personname,
+        entityname_backup=targetUser.entity.entityname,
+        operator_type1=2, # 処理者がゲストを示す
+        operator_backup=loginUser.personname + "/" + loginUser.email,
+        reason=reason, message=message)
+      acchist.save()
+
+      targetUser.delete()
+
+      messages.add_message(request, messages.SUCCESS,
+        targetUserName + "さんの退会処理が完了しました。") 
+
+      return HttpResponseRedirect(reverse_lazy('accounts:login_seller',))
+
     
     print(f'pass2 本当はここは通らないんだけど！ in AccountDeleteView_seller')
 
@@ -3191,7 +3337,6 @@ class PermissionSetsView_admin(generic.View):
             }
             return TemplateResponse(request, 'accounts/admin/permissionUpdate.html', context)
 
-
         if char_canApproveAll == "True":
           editedUser.canApproveAll = True
         else: editedUser.canApproveAll = False
@@ -3241,8 +3386,8 @@ class MyPageView_admin(generic.DetailView):
     if request.method != "GET":
       return HttpResponseNotAllowed("GET")
 
-    adminUser_id = self.request.session['adminUser_id']  
-    adminUser = UserModel.objects.get(pk= adminUser_id)
+    loginUser_id = self.request.session['adminUser_id']  
+    loginUser = UserModel.objects.get(pk= loginUser_id)
 
     # 「URLパラメーターがある場合」と「ない場合（ログインから）」に分ける   
     #try:
@@ -3251,15 +3396,15 @@ class MyPageView_admin(generic.DetailView):
     #  print(f'request.user={request.user} def get in MyPageView_admin')
     #  user = UserModel.objects.get(email=self.request.user) 
   
-    if adminUser.type1 != 3:
+    if loginUser.type1 != 3:
 
-      if adminUser.type1 == 1:
+      if loginUser.type1 == 1:
         message = "パートナーで登録されています。パートナーでログインして下さい。"
         messages.add_message(request, messages.INFO, message) 
         logout(request)
         return HttpResponseRedirect(reverse('accounts:login', 1))
 
-      if adminUser.type1 == 2:
+      if loginUser.type1 == 2:
         message = "ゲストで登録されています。ゲストでログインして下さい。"
         messages.add_message(request, messages.INFO, message) 
         logout(request)
@@ -3267,7 +3412,7 @@ class MyPageView_admin(generic.DetailView):
 
 
     # ①前払い未処理の件数を抽出
-    if adminUser.canApproveAll == True or adminUser.canApproveQpay == True:
+    if loginUser.canApproveAll == True or loginUser.canApproveQpay == True:
       cnt_toBePayed_qpay = QpayTx.objects.filter(Q(txStatus=3)).count()
       
     else: cnt_toBePayed_qpay = 0
@@ -3276,21 +3421,21 @@ class MyPageView_admin(generic.DetailView):
   
     
     # パートナーからのユーザー追加の承認依頼の件数を抽出
-    if adminUser.canApproveAll == True or adminUser.canApproveChg == True:
+    if loginUser.canApproveAll == True or loginUser.canApproveChg == True:
       cnt_toBeApproved_add = UserModel.objects.filter(
         Q(type1=1) & (Q(status=1) | Q(status=-3))).count()
     else: cnt_toBeApproved_add = 0
     print(f'cnt_toBeApproved_add={cnt_toBeApproved_add}')
 
     # 会社情報更新の申請中（status=1）の件数を抽出
-    if adminUser.canApproveAll == True or adminUser.canApproveChg == True:
+    if loginUser.canApproveAll == True or loginUser.canApproveChg == True:
       cnt_toBeApproved_info = CorpInfo.objects.filter(status=1).count()
     else: cnt_toBeApproved_info = 0
 
     return TemplateResponse(
       request, "accounts/admin/mypage.html", 
       {
-        "user": adminUser,
+        "loginUser": loginUser,
         "cnt_toBePayed_qpay": cnt_toBePayed_qpay,
         "cnt_toBeApproved_add": cnt_toBeApproved_add,
         "cnt_toBeApproved_info": cnt_toBeApproved_info,
@@ -3502,7 +3647,7 @@ class BankAccountCreateView(generic.CreateView):
     init_dict = {}
 
     # ★★ 250721 MyPageから設定するときはエンティティを選べるようにする
-    # infoEdit_sellerから呼ばれた後の対応ができていない
+    # settings_sellerから呼ばれた後の対応ができていない
 
     # tx_idが指定されているかで処理を分ける
     # tx_idを指定する意味は下記2つ
@@ -3906,7 +4051,7 @@ class BankAccountCreateView(generic.CreateView):
 
 
 """メインメニューから呼ばれる登録情報変更ビュー"""
-class InfoEditView_buyer(generic.DetailView):
+class SettingsView_buyer(generic.DetailView):
 
   def get(self, request, *args, **kwargs):
 
@@ -3944,22 +4089,22 @@ class InfoEditView_buyer(generic.DetailView):
       "cnt_toBeApproved_add": cnt_toBeApproved_add,
       "flag_sendback": flag_sendback,
     }
-    return TemplateResponse(request, "accounts/buyer/infoEdit.html", context) 
+    return TemplateResponse(request, "accounts/buyer/settings.html", context) 
 
 
 """メインメニューから呼ばれる登録情報変更ビュー"""
-class InfoEditView_seller(generic.DetailView):
+class SettingsView_seller(generic.DetailView):
   
   def get(self, request, *args, **kwargs):
 
     try:  # 通常ケース（管理画面がログアウトされていないとワークせずエラーケースに）
-      sellUser = UserModel.objects.get(email=self.request.user)
+      loginUser = UserModel.objects.get(email=self.request.user)
 
-      if sellUser.canApproveAll == True or sellUser.canApproveChg == True:
+      if loginUser.canApproveAll == True or loginUser.canApproveChg == True:
 
         #TwoWeeksAgo = datetime.datetime.now() - datetime.timedelta(days=14)
         cnt_toBeApproved_add = UserModel.objects.filter(
-        Q(entity=sellUser.entity)
+        Q(entity=loginUser.entity)
         & (Q(status=1) | Q(status=-3))).count()
 
       else: cnt_toBeApproved_add = 0
@@ -3970,20 +4115,20 @@ class InfoEditView_seller(generic.DetailView):
       messages.add_message(request, messages.ERROR, "ユーザーが認識されていません") 
 
     context = {
-      'sellUser': sellUser,
+      'loginUser': loginUser,
       'cnt_toBeApproved_add': cnt_toBeApproved_add,
     }
-    return TemplateResponse(request, "accounts/seller/infoEdit.html", context) 
+    return TemplateResponse(request, "accounts/seller/settings.html", context) 
 
 
-"""メインメニューから呼ばれる登録情報変更ビュー"""
-class InfoEditView_admin(generic.DetailView):
+"""メインメニューから呼ばれる設定ビュー"""
+class SettingsView_admin(generic.DetailView):
   
   def get(self, request, *args, **kwargs):
 
     try:  # 通常ケース（管理画面がログアウトされていないとワークせずエラーケースに）
       adminUser = UserModel.objects.get(email=self.request.user)
-      print(f'request.user={request.user} def get in InfoEditView_admin')
+      print(f'request.user={request.user} def get in SettingsView_admin')
 
       # パートナーからのユーザー追加の承認依頼の件数を抽出する 
       if adminUser.canApproveAll == True or adminUser.canApproveChg == True:
@@ -4007,7 +4152,7 @@ class InfoEditView_admin(generic.DetailView):
       'cnt_toBeApproved_add': cnt_toBeApproved_add,
       'cnt_toBeApproved_info': cnt_toBeApproved_info,
     }
-    return TemplateResponse(request, "accounts/admin/infoEdit.html", context)
+    return TemplateResponse(request, "accounts/admin/settings.html", context)
 
 
 
@@ -4027,7 +4172,7 @@ class ProfileEditView_buyer(generic.UpdateView):
 
       init_dict = {
         'entityname' : entity.entityname,
-        'representitive' : entity.representitive,
+        'representative' : entity.representative,
         'tel_entity' : entity.tel_entity,
             
         'zip_entity' : entity.zip_entity,
@@ -4061,7 +4206,7 @@ class ProfileEditView_buyer(generic.UpdateView):
 
       init_dict = {
         'entityname' : entity.entityname,
-        'representitive' : entity.representitive,
+        'representative' : entity.representative,
         'tel_entity' : entity.tel_entity,
             
         'zip_entity' : entity.zip_entity,
@@ -4098,7 +4243,7 @@ class ProfileEditView_buyer(generic.UpdateView):
 
       init_dict = {
         'entityname' : corpInfo.entityname,
-        'representitive' : corpInfo.representitive,
+        'representative' : corpInfo.representative,
         'tel_entity' : corpInfo.tel_entity,
             
         'zip_entity' : corpInfo.zip_entity,
@@ -4202,6 +4347,7 @@ class ProfileEditView_buyer(generic.UpdateView):
           if CorpInfo.objects.filter(applyEntity=entity,status=2).exists():
             corpInfo = CorpInfo.objects.get(applyEntity=entity,status=2)
           else:
+
             # status=0（処理過程のデータ）は削除する
             CorpInfo.objects.filter(applyEntity=entity, status=0).delete()
             corpInfo = CorpInfo.objects.create(applyEntity=entity, status=0)
@@ -4210,7 +4356,7 @@ class ProfileEditView_buyer(generic.UpdateView):
             # エビデンスをアップロードする際にセッション通じでidを渡す
   
           if entity.entityname != cleaned_data['entityname'] or \
-            entity.representitive != cleaned_data['representitive'] or \
+            entity.representative != cleaned_data['representative'] or \
             entity.zip_entity != cleaned_data['zip_entity'] or \
             entity.address1 != cleaned_data['address1'] or \
             entity.address2 != cleaned_data['address2'] or \
@@ -4220,7 +4366,7 @@ class ProfileEditView_buyer(generic.UpdateView):
             flag_needEvidence = 1
 
             corpInfo.entityname = cleaned_data['entityname']
-            corpInfo.representitive =cleaned_data['representitive']
+            corpInfo.representative =cleaned_data['representative']
             corpInfo.tel_entity = cleaned_data['tel_entity']
             corpInfo.zip_entity = cleaned_data['zip_entity']
             corpInfo.address1 = cleaned_data['address1']
@@ -4413,7 +4559,7 @@ class ProfileEditView_buyer(generic.UpdateView):
       if actionBtn.find('ToSave') >= 0: 
 
         entity.entityname = self.request.POST['entityname']
-        entity.representitive = self.request.POST['representitive']
+        entity.representative = self.request.POST['representative']
         entity.tel_entity = self.request.POST['tel_entity']
         entity.zip_entity = self.request.POST['zip_entity']
         entity.address1 = self.request.POST['address1']
@@ -4484,7 +4630,7 @@ class ProfileEditView_seller(generic.UpdateView):
         'tel_user': "",
 
         'entityname' : entity.entityname,
-        'representitive' : entity.representitive,
+        'representative' : entity.representative,
         'tel_entity' : entity.tel_entity,
             
         'zip_entity' : entity.zip_entity,
@@ -4516,7 +4662,9 @@ class ProfileEditView_seller(generic.UpdateView):
     user = UserModel.objects.get(email=self.request.user)
     entity = LegalEntity.objects.get(pk=user.entity_id) 
 
-    form = ProfileEditForm1_seller(request.POST)
+    if user.type2 == 1: form = ProfileEditForm1_seller(request.POST)
+    if user.type2 == 2: form = ProfileEditForm2_seller(request.POST)
+
     # 260103 nextCaseを追加（①パートナー追加と②ユーザー追加に分ける）
     # 260301 ユーザー追加の場合はEntitySetform_sellerを利用（nextCaseをなくした）
 
@@ -4635,7 +4783,7 @@ class ProfileEditView_seller(generic.UpdateView):
 
           init_dict = {
             'entityname' : cleaned_data['entityname'],
-            'representitive' : cleaned_data['representitive'],
+            'representative' : cleaned_data['representative'],
             'tel_entity' : cleaned_data['tel_entity'],
             
             'zip_entity' : cleaned_data['zip_entity'],
@@ -4696,7 +4844,7 @@ class ProfileEditView_seller(generic.UpdateView):
         #entity.entityname = form.entityname 
         # この式はエラー（'EntityCreateForm_seller' object has no attribute 'entityname'）
 
-        entity.representitive = self.request.POST['representitive']
+        entity.representative = self.request.POST['representative']
         entity.tel_entity = self.request.POST['tel_entity']
         entity.zip_entity = self.request.POST['zip_entity']
         entity.address1 = self.request.POST['address1']
@@ -4845,7 +4993,7 @@ class CorpInfoUpdateView_admin(LoginRequiredMixin, generic.TemplateView):
         applyEntity = LegalEntity.objects.get(pk=corpInfo.applyEntity_id)
 
         applyEntity.entityname = corpInfo.entityname
-        applyEntity.representitive = corpInfo.representitive
+        applyEntity.representative = corpInfo.representative
 
         applyEntity.zip_entity = corpInfo.zip_entity
         applyEntity.address1 = corpInfo.address1

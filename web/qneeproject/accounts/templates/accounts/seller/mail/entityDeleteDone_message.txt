@@ -1,0 +1,8 @@
+{{ approver.personname }} 様 退会処理が完了しました。
+
+またのご利用をお待ちしております。
+
+ログインURL
+{{ protocol}}://{{ domain }}{% url 'accounts:login_seller' %}
+
+株式会社Qnee（キユーニー）

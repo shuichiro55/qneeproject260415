@@ -31,15 +31,15 @@
             <b>Q n e e のアプリへようこそ</b></span>
         </div>
 
-        <div class="row justify-content-center mt-5">
-          <span class="text-secondary" style="font-size:1.25em">
-            ゲスト・ログイン
-          </span>
-        </div>
+<div class="mt-5 mb-2 row justify-content-center">
+    <span class="text-secondary text-center" style="font-size:1.25em">
+        <i class="bi bi-box-arrow-in-right me-3"  style="font-size:1.3em; color:deeppink"></i>ゲスト・ログイン
+    </span>
+</div>
 
         <form method="POST"
           action="{% url 'accounts:login_seller' %}"
-          class="form-group bg-light border border-success-subtle rounded-2 p-3 mb-0">
+          class="p-3 mb-0 form-group bg-light border border-top rounded-2 shadow">
           {% csrf_token %}
 
           {{ form.non_field_errors }}
@@ -57,20 +57,21 @@
 
         <div class="d-flex justify-content-end mt-1">
           <a href="{% url 'accounts:passwordReset_seller' %}" class="icon-link">
-            <i class="bi bi-question-diamond-fill mt-1" style="font-size:1.1em; color:cornflowerblue;"></i>
+            <i class="bi bi-question-diamond-fill mt-1" style="font-size:1.25em; font-size:1.1em; color:cornflowerblue;"></i>
             パスワードを忘れた方
           </a>
         </div>
 
-        <div class="row justify-content-center mt-4">
-          <span class="text-secondary" style="font-size:1.25em">
-            ユーザー登録
-          </span>
-        </div>
+
+<div class="row justify-content-center mt-4 mb-2">
+    <span class="text-secondary text-center" style="font-size:1.25em">
+        <i class="bi bi-person-plus me-3" style="font-size:1.3em; color:deeppink"></i>ユーザー登録
+    </span>
+</div>
 
         <form method="GET"
           action="{% url 'accounts:userCreate_seller' %}"
-          class="form-group bg-light border border-success-subtle rounded-2 p-3">
+          class="p-3 form-group bg-light border border-top rounded-2 shadow">
 
           <button type="submit" class="btn btn-primary w-100 shadow" >登録する</button>
           <input type="hidden" name="next" value="{{ next }}" />

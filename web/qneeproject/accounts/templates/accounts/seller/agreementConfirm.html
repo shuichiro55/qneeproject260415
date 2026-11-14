@@ -39,15 +39,6 @@
     </div>
     -->
 
-    <div id="loading">
-      <div class="spinner-border text-primary"
-        style="width: 3rem; height: 3rem;"
-        role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-5">処理中です... しばらくお待ちください</p>
-    </div>
-
     <div class ="row justify-content-center mt-2">
       <div class="col-11 col-sm-10 col-md-9">
         <div class="progress mt-1 mb-1" style="height: 14px" >
@@ -99,7 +90,7 @@
 
           <form method="POST"
             action="{% url 'accounts:agreementConfirm_seller' %}"
-            id="id_PostForm">
+            class="js-submit-form" id="">
             {% csrf_token %}
           
             <div class="btn-group btn-group-vertical d-flex justify-content-center" data-toggle="buttons">
@@ -175,7 +166,62 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
-  console.log('スクリプトは認識しているようです。')
+  console.log('DOMContentLoaded in agreementConfirm.html が認識されました。')
+
+
+  // ==========================================
+  // 3秒後にメッセージを消す
+  // ==========================================
+  setTimeout(function() {
+    console.log('setTimeoutが認識されました');
+
+    var messages = document.querySelectorAll('.messages div');
+    messages.forEach(function(message) {
+      message.style.display = 'none';
+    });
+  }, 3000); // 3000ミリ秒 = 3秒
+
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+
 
   const isAgreed = document.querySelector('#checkbox');
   const btn = document.querySelector('#next2');

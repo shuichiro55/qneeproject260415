@@ -22,6 +22,15 @@
       </div>
     {% endif %}
 
+    <div id="js-loading-overlay" class="d-none">
+      <div class="spinner-border text-primary"
+        style="width: 3rem; height: 3rem;"
+        role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <p class="mt-5">処理中です... しばらくお待ちください</p>
+    </div>
+
     <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
       aria-label="breadcrumb" role="navigation">
       <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
@@ -111,7 +120,7 @@
         <div class="triangle triangle-bottom"></div>
       </div>
 
-      <form method="POST" class="p-0 m-0"
+      <form method="POST" class="js-submit-form p-0 m-0"
         action="{% url 'send:invitationSets' %}"
         style="background-color: transparent !important; border-color:transparent !important;"
         id="id_MakeOrSelectForm">
@@ -190,6 +199,7 @@
           <hr class="m-0">
           <form method="POST"
             action="{% url 'send:invitationSets' %}"
+            class="js-submit-form"
             style="background-color: transparent !important; border-color:transparent !important;"
             enctype="multipart/form-data">
             <!-- style="background-color:transparent !important;border:none !important;"> -->
@@ -350,8 +360,8 @@
     </span>
 
     <form method="POST"
-      class="mb-0"
       action="{% url 'send:invitationSets' %}"
+      class="js-submit-form mb-0"
       style="background-color: transparent !important; border-color:transparent !important;"
       enctype="multipart/form-data">
       <!-- style="background-color:transparent !important;border:none !important;"> -->
@@ -650,7 +660,9 @@
         </div>
       </div>
 
-      <form method="POST" action="{% url 'send:invitationSets' %}">
+      <form method="POST"
+        action="{% url 'send:invitationSets' %}"
+        class="js-submit-form">
 
         {% csrf_token %}
 
@@ -676,7 +688,6 @@
                 </div>
               {% endif %}
             </div>
-
 
           </div>
         </div>
@@ -873,7 +884,7 @@
             <i class="bi bi-repeat" style="font-size:1.7em; color:cornflowerblue;"></i>
           </div>
 
-          <form method="post" class="row mt-2 ms-4">
+          <form method="POST" class="js-submit-form row mt-2 ms-4">
             {% csrf_token %}
 
             <div class="form-group" id="id_RepeatOnOff">
@@ -1105,7 +1116,11 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
+  console.log('DOMContentLoaded in invitationSet.html が認識されました');
+
+  // ==========================================
   // 3秒後にメッセージを消す
+  // ==========================================
   setTimeout(function() {
     console.log('setTimeoutが認識されました');
 
@@ -1115,18 +1130,47 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }, 3000); // 3000ミリ秒 = 3秒
 
-  // Submitボタンを押下後「しばらくお待ちください。」を表示する
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        loadingEl.style.display = 'block';
-      }
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
     });
   }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
   
-  console.log('DOMContentLoadedが認識されました');
 
   var WhoWhenWhat = document.getElementById('id_WhoWhenWhat');
 

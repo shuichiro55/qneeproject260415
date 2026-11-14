@@ -20,15 +20,6 @@
       </div>
     {% endif %}
 
-    <div id="loading">
-      <div class="spinner-border text-primary"
-        style="width: 3rem; height: 3rem;"
-        role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-5">処理中です... しばらくお待ちください</p>
-    </div>
-
     <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
       aria-label="breadcrumb" role="navigation">
 
@@ -36,7 +27,7 @@
         <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_seller' %}">
           {% bs_icon 'house' color='cornflowerblue' size='1.2em' %}
           マイページトップ</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'accounts:infoEdit_seller' %}">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:settings_seller' %}">
           {% bs_icon 'gear' color='cornflowerblue' size='1.2em' %}
           設定メニュー</a></li>
         <li class="breadcrumb-item">
@@ -44,7 +35,6 @@
           登録情報編集</li>
       </ol>
     </nav>
-
 
     <!-- 個人の場合 -->
     {% if user.type2 == 1 %}
@@ -62,7 +52,7 @@
         
             <div class="d-flex justify-content-end mt-1 px-3">
               <div class="d-flex">
-                <a type="button" href="{% url 'accounts:infoEdit_seller' %}"
+                <a type="button" href="{% url 'accounts:settings_seller' %}"
                   class="btn btn-outline-primary py-0 px-4 rounded-1 shadow"
                   style="font-size:0.80rem">
                   戻る</a>
@@ -79,7 +69,7 @@
           </div>
         </div>
 
-        <form method="POST" class="h-adr" id="id_PostForm"> <!--「class="adr"」は郵便番号から住所を自動入力するため -->
+        <form method="POST" class="js-submit-form h-adr" id=""> <!--「class="adr"」は郵便番号から住所を自動入力するため -->
           {% csrf_token %}
 
           {{ form.non_field_errors }}
@@ -87,7 +77,7 @@
           <!-- ゲストの情報を入力するフォーム -->
           <div class="row justify-content-center mt-3 mb-2">
             <div class="d-flex col-md-10 col-lg-8 col-xl-6 text-left">
-              <i class="bi bi-file-person-fill" style="font-size:1.5em; color:deeppink;"></i>
+              <i class="bi bi-file-person-fill" style="font-size:1.5em; color:darkred;"></i>
               <h6 class="text-secondary ms-3"><b>あなたの情報</b></h6>
             </div>
           </div>  
@@ -100,10 +90,10 @@
                 姓</label>
               <input type="{{form.lastname.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control my-0"
+                class="form-control my-0 userInput1"
                 name="{{form.lastname.name}}"
                 value="{{form.lastname.value|default:''}}"
-                id="userInput1"
+                id=""
                 placeholder="例：山田"
                 readonly>
             </div>
@@ -115,10 +105,10 @@
                 名</label>
               <input type="{{form.firstname.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control my-0"
+                class="form-control my-0 userInput1"
                 name="{{form.firstname.name}}"
                 value="{{form.firstname.value|default:''}}"
-                id="userInput1"
+                id=""
                 placeholder="例：次郎"
                 readonly>
             </div>
@@ -144,10 +134,10 @@
                 姓（フリガナ）</label>
               <input type="{{form.lastname_kana.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control"
+                class="form-control userInput1"
                 name="{{form.lastname_kana.name}}"
                 value="{{form.lastname_kana.value|default:''}}"
-                id="userInput1"
+                id=""
                 placeholder="例：ヤマダ"
                 readonly>
             </div>
@@ -159,10 +149,10 @@
                 名（フリガナ）</label>
               <input type="{{form.firstname_kana.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control"
+                class="form-control userInput1"
                 name="{{form.firstname_kana.name}}"
                 value="{{form.firstname_kana.value|default:''}}"
-                id="userInput1"
+                id=""
                 placeholder="例：ジロウ"
                 readonly>
             </div>
@@ -190,14 +180,14 @@
               style="font-size:0.9rem"
               for="{{form.tel_user.id_for_label}}" >
               あなたの電話番号</label>
-            <div class="col-md-7 col-lg-6 col-xl-4 ms-1">
+            <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-1">
               <input type="{{form.tel_user.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput1'
                 name="{{form.tel_user.name}}"
                 value="{{form.tel_user.value|default:''}}"
                 placeholder="数字のみご記載ください"
-                id="userInput1"
+                id=""
                 readonly>
             </div>
           </div>
@@ -220,15 +210,15 @@
               for="{{form.zip_entity.id_for_label}}" >
               郵便番号〒
             </label>
-            <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-1">
+            <div class="col-md-7 col-lg-6 col-xl-4 ms-1">
               <input type="{{form.zip_entity.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control p-postal-code"
+                class="form-control p-postal-code userInput1"
                 size="8" maxlength="8"
                 name="{{form.zip_entity.name}}"
                 value="{{form.zip_entity.value|default:''}}"
                 placeholder="数字のみご記載ください。"
-                id="userInput1"
+                id=""
                 readonly>
             </div>
           </div>
@@ -250,11 +240,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-0">
               <input type="{{form.address1.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='p-region p-locality p-street-address p-extended-address form-control'
+                class='p-region p-locality p-street-address p-extended-address form-control userInput1'
                 name="{{form.address1.name}}"
                 value="{{form.address1.value|default:''}}"
                 placeholder="都道府県・市町村・町"
-                id="userInput1"
+                id=""
                 readonly>
             </div>
           </div>
@@ -274,11 +264,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 py-0">
               <input type="{{form.address2.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput1'
                 name="{{form.address2.name}}"
                 value="{{form.address2.value|default:''}}"
                 placeholder="〇丁目〇番〇号、〇-〇-〇"
-                id="userInput1"
+                id=""
                 readonly>
             </div>
           </div>
@@ -298,11 +288,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 py-0">
               <input type="{{form.address3.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput1'
                 name="{{form.address3.name}}"
                 value="{{form.address3.value|default:''}}"
                 placeholder="建物・マンション名　フロア・号室"
-                id="userInput1"
+                id=""
                 readonly>
             </div>
           </div>
@@ -315,13 +305,13 @@
            </div>
           {% endif %}
 
-          <span id="id_addition1_actionBtn" style="display:none;">
+          <div id="id_addition1_actionBtn" style="display:none;">
 
             <div class="row justify-content-center mt-3 px-4">
               <div class="col-md-10 col-lg-8 col-xl-6">
                 <div class="d-flex">
                   <!--
-                  <a type="button" href="{% url 'accounts:infoEdit_seller' %}"
+                  <a type="button" href="{% url 'accounts:settings_seller' %}"
                     class="btn btn-outline-primary w-50 shadow">
                     やめる
                   </a>
@@ -331,11 +321,12 @@
                     name="actionBtn"
                     value="ToConfirm_indiv_{{user.id}}">
                     入力情報の確認へ
+                  </button>
                 </div>
               </div>
             </div>
 
-          </span>
+          </div>
 
         </form>
 
@@ -351,38 +342,54 @@
         <div class ="row justify-content-center px-4">
           <div class="col-md-9 col-lg-6">
         
-            <div class="d-flex justify-content-start mt-4">
-              <i class="bi bi-file-person-fill" style="font-size:1.5em; color:deeppink;"></i>
-              <h6 class="text-secondary ms-3"><b>お申込者の情報</b></h6>
-            </div>  
 
-            <form method="POST" id="id_PostForm">
+            <form method="POST" class="js-submit-form" id="">
               {% csrf_token %}
 
-              <table class="table table-sm bg-light
-                table-bordered border-primary-subtle table-responsive mt-2 ms-2">
-                <tbody class="text-center">
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">お名前</th>
-                    <td>{{ form.lastname.value }}　{{ form.firstname.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">電話番号</th>
-                    <td>{{ form.tel_user.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">郵便番号</th>
-                    <td>{{ form.zip_entity.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary" style="vertical-align: middle">
-                      住所</th>
-                    <td>
-                      {{ form.address1.value }}　{{ form.address2.value }}<br>
-                      {{ form.address3.value }}
-                    </td>
-                  </tr>
+<!-- お申込者情報カード -->
+<div class="mt-3 p-1 bg-danger-subtle rounded shadow">
+<div class="py-3 px-3 bg-white rounded">
+  <!-- 見出し -->
+  <div class="mt-1 d-flex align-items-center">
+    <i class="bi bi-person me-2" style="font-size: 1.5em; color: darkred;"></i>
+    <span class="text-secondary"><b>お申込者の情報</b></span>
+  </div>
 
-                </tbody>
-              </table>
-
+  <!-- 情報テーブル -->
+  <div class="table-responsive mt-2 mx-3">
+    <table class="table align-middle mb-0">
+      <tbody>
+        <!-- お名前 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" width="30%" class="border-top-0 ps-0 text-secondary fw-normal py-1">お名前</th>
+          <td class="border-top-0 pe-0 text-dark fw-medium py-1">
+            {{ form.lastname.value }}　{{ form.firstname.value }}</td>
+        </tr>
+        <!-- 電話番号 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="ps-0 text-secondary fw-normal py-1">電話番号</th>
+          <td class="pe-0 text-dark fw-medium py-1">
+            {{ form.tel_user.value }}</td>
+        </tr>
+        <!-- 郵便番号 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="ps-0 text-secondary fw-normal py-1">郵便番号</th>
+          <td class="pe-0 text-dark fw-medium py-1">
+            {{ form.zip_entity.value }}</td>
+        </tr>
+        <!-- 住所 -->
+        <tr>
+          <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-1">住所</th>
+          <td class="border-bottom-0 pe-0 text-dark fw-medium py-1" style="font-size: 0.85rem;">
+            {{ form.address1.value }}　{{ form.address2.value }}<br>
+            {{ form.address3.value }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
               <hr>
 
               <div class="d-flex justify-content-center mt-2">
@@ -394,7 +401,7 @@
                 <button type="submit" class="btn btn-primary ms-1 w-50 shadow"
                   name="actionBtn"
                   value="ToSave_indiv_{{user.id}}">
-                  この内容で確定します</button>
+                  この内容で登録</button>
               </div>
 
               {% for field in form %}
@@ -428,7 +435,7 @@
         
             <div class="d-flex justify-content-end">
               <div class="d-flex">
-                <a type="button" href="{% url 'accounts:infoEdit_seller' %}"
+                <a type="button" href="{% url 'accounts:settings_seller' %}"
                   class="btn btn-outline-primary py-0 px-4 rounded-1 shadow"
                   style="font-size:0.80rem">
                   戻る</a>
@@ -445,7 +452,7 @@
           </div>
         </div>
 
-        <form method="POST" class="h-adr" id="id_PostForm"> <!--「class="adr"」は郵便番号から住所を自動入力するため -->
+        <form method="POST" class="js-submit-form h-adr" id=""> <!--「class="adr"」は郵便番号から住所を自動入力するため -->
           {% csrf_token %}
 
           {{ form.non_field_errors }}
@@ -456,7 +463,7 @@
               <i class="bi bi-building" style="font-size:1.5em; color:darkred;"></i>
               <h6 class="text-secondary ms-3"><b>会社情報</b></h6>
                 <span class="text-danger ms-3 px-0" style="font-size:0.8rem">
-                  ※会社情報更新は証明画像を添付
+                  <!-- ※会社情報更新は証明画像を添付 -->
                 </span>
             </div>
           </div>  
@@ -470,10 +477,10 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-1">
               <input type="{{form.entityname.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
-                name='{{form.entityname.name}}'
+                class='form-control userInput2'
+                name='entityname'
                 value="{{form.entityname.value|default:''}}"
-                id="userInput2"
+                id="{{form.entityname.id_for_label}}"
                 readonly>
             </div>
           </div>
@@ -488,25 +495,25 @@
 
           <div class="form-group row justify-content-center px-4">
             <label class="col-md-3 col-lg-2 col-form-label pb-1"
-              for="{{form.representitive.id_for_label}}" >
+              for="{{form.representative.id_for_label}}" >
               代表者名
             </label>
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-1">
-              <input type="{{form.representitive.widget.input_type}}"
+              <input type="{{form.representative.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
-                name="{{form.representitive.name}}"
-                value="{{form.representitive.value|default:''}}"
+                class='form-control userInput2'
+                name="{{form.representative.name}}"
+                value="{{form.representative.value|default:''}}"
                 placeholder="記入例：窮仁 太郎"
-                id="userInput2"
+                id="{{form.representative.id_for_label}}"
                 readonly>
             </div>
           </div>
-          {% if form.representitive.errors %}
+          {% if form.representative.errors %}
             <div class="row justify-content-center px-4 mb-2">
               <div class="col-md-10 col-lg-8 col-xl-6 text-left"
                 style="color:red; font-size:0.85em;">
-                {{ form.representitive.errors.as_text }}</div>
+                {{ form.representative.errors.as_text }}</div>
             </div>
           {% endif %}
 
@@ -518,11 +525,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-1">
               <input type="{{form.tel_entity.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput2'
                 name="{{form.tel_entity.name}}"
                 value="{{form.tel_entity.value|default:''}}"
                 placeholder="数字のみご記載ください。"
-                id="userInput2"
+                id="{{form.tel_entity.id_for_label}}"
                 readonly>
             </div>
           </div>
@@ -548,12 +555,12 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-1">
               <input type="{{form.zip_entity.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control p-postal-code"
+                class="form-control p-postal-code userInput2"
                 size="8" maxlength="8"
                 name="{{form.zip_entity.name}}"
                 value="{{form.zip_entity.value|default:''}}"
                 placeholder="数字のみご記載ください。"
-                id="userInput2"
+                id="{{form.zip_entity.id_for_label}}"
                 readonly>
             </div>
           </div>
@@ -575,11 +582,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-0">
               <input type="{{form.address1.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='p-region p-locality p-street-address p-extended-address form-control'
+                class='p-region p-locality p-street-address p-extended-address form-control userInput2'
                 name="{{form.address1.name}}"
                 value="{{form.address1.value|default:''}}"
                 placeholder="都道府県・市町村・町"
-                id="userInput2"
+                id="{{form.address1.id_for_label}}"
                 readonly>
             </div>
           </div>
@@ -599,11 +606,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 py-0">
               <input type="{{form.address2.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput2'
                 name="{{form.address2.name}}"
                 value="{{form.address2.value|default:''}}"
                 placeholder="〇丁目〇番〇号、〇-〇-〇"
-                id="userInput2"
+                id=""
                 readonly>
             </div>
           </div>
@@ -623,11 +630,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 py-0">
               <input type="{{form.address3.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput2'
                 name="{{form.address3.name}}"
                 value="{{form.address3.value|default:''}}"
                 placeholder="建物・マンション名　フロア・号室"
-                id="userInput2"
+                id="{{form.address3.id_for_label}}"
                 readonly>
             </div>
           </div>
@@ -640,13 +647,13 @@
            </div>
           {% endif %}
 
-          <span id="id_addition2_actionBtn1" style="display:none;">
+          <div id="id_addition2_actionBtn1" style="display:none;">
 
             <div class="row justify-content-center mt-3 px-4">
               <div class="col-md-10 col-lg-8 col-xl-6">
                 <div class="d-flex">
                   <!--
-                  <a type="button" href="{% url 'accounts:infoEdit_seller' %}"
+                  <a type="button" href="{% url 'accounts:settings_seller' %}"
                     class="btn btn-outline-primary w-50 shadow">
                     やめる
                   </a>
@@ -656,11 +663,12 @@
                     name="actionBtn"
                     value="ToConfirm_corp_{{user.id}}">
                     入力情報の確認へ
+                  </button>
                 </div>
               </div>
             </div>
 
-          </span>
+          </div>
 
           <hr class="mt-4">
         
@@ -680,10 +688,10 @@
                 姓</label>
               <input type="{{form.lastname.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control my-0"
+                class="form-control my-0 userInput2"
                 name="{{form.lastname.name}}"
                 value="{{form.lastname.value|default:''}}"
-                id="userInput2"
+                id=""
                 placeholder="例：山田"
                 readonly>
             </div>
@@ -695,10 +703,10 @@
                 名</label>
               <input type="{{form.firstname.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control my-0"
+                class="form-control my-0 userInput2"
                 name="{{form.firstname.name}}"
                 value="{{form.firstname.value|default:''}}"
-                id="userInput2"
+                id=""
                 placeholder="例：次郎"
                 readonly>
             </div>
@@ -717,6 +725,7 @@
 
 
           <div class="row justify-content-center px-4">
+
             <div class="col-6 col-md-5 col-lg-4 col-xl-3 pe-1">
               <label for="{{form.lastname_kana.id_for_label}}"
                 style="font-size:0.9rem"
@@ -724,10 +733,10 @@
                 姓（フリガナ）</label>
               <input type="{{form.lastname_kana.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control"
+                class="form-control userInput2"
                 name="{{form.lastname_kana.name}}"
                 value="{{form.lastname_kana.value|default:''}}"
-                id="userInput2"
+                id=""
                 placeholder="例：ヤマダ"
                 readonly>
             </div>
@@ -739,10 +748,10 @@
                 名（フリガナ）</label>
               <input type="{{form.firstname_kana.widget.input_type}}"
                 style="font-size:0.9rem"
-                class="form-control"
+                class="form-control userInput2"
                 name="{{form.firstname_kana.name}}"
                 value="{{form.firstname_kana.value|default:''}}"
-                id="userInput2"
+                id=""
                 placeholder="例：ジロウ"
                 readonly>
             </div>
@@ -774,11 +783,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1">
               <input type="{{form.tel_user.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput2'
                 name="{{form.tel_user.name}}"
                 value="{{form.tel_user.value|default:''}}"
                 placeholder="数字のみご記載ください"
-                id="userInput2"
+                id=""
                 readonly>
             </div>
           </div>
@@ -798,11 +807,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1">
               <input type='{{form.department.widget.input_type}}'
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput2'
                 name="{{form.department.name}}"
                 value="{{form.department.value|default:''}}"
                 placeholder=""
-                id="userInput2"
+                id=""
                 readonly>
             </div>
           </div>
@@ -822,11 +831,11 @@
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1">
               <input type="{{form.title.widget.input_type}}"
                 style="font-size:0.9rem"
-                class='form-control'
+                class='form-control userInput2'
                 name="{{form.title.name}}"
                 value="{{form.title.value|default:''}}"
                 placeholder=""
-                id="userInput2"
+                id=""
                 readonly>
             </div>
           </div>
@@ -838,14 +847,14 @@
             </div>
           {% endif %}
 
-          <span id="id_addition2_actionBtn2" style="display:none;">
+          <div id="id_addition2_actionBtn2" style="display:none;">
 
             <div class="row justify-content-center mt-3 px-4">
               <div class="col-md-10 col-lg-8 col-xl-6">
                 <div class="d-flex">
 
                   <!--
-                  <a type="button" href="{% url 'accounts:infoEdit_seller' %}"
+                  <a type="button" href="{% url 'accounts:settings_seller' %}"
                     class="btn btn-outline-primary w-50 shadow">
                     やめる
                   </a>
@@ -859,7 +868,7 @@
                 </div>
               </div>
             </div>
-          </span>
+          </div>
 
         </form>
 
@@ -869,7 +878,7 @@
       <!-- 法人の場合の入力内容の確認 -->
       {% if step_edit == 2 %}
 
-        <div class="d-flex justify-content-center mt-4">
+        <div class="d-flex justify-content-center mt-5">
           <i class="bi bi-list-check" style="font-size:2.2em; color:deeppink;"></i>
           <h5 class="text-secondary ms-3 pt-1"><b>ご編集後の内容</b></h5>
         </div> 
@@ -877,67 +886,95 @@
         <div class ="row justify-content-center px-4">
           <div class="col-md-9 col-lg-6">
 
-            <div class="d-flex justify-content-start mt-3">
-              <i class="bi bi-building" style="font-size:1.5em; color:darkred;"></i>
-              <h6 class="text-secondary ms-2"><b>会社情報</b></h6>
-            </div>
 
-            <form method="POST" id="id_PostForm">
+            <form method="POST" class="js-submit-form" id="">
               {% csrf_token %}
 
-              <table class="table table-sm bg-light table-bordered border-primary-subtle bg-light">
-                <tbody class="text-center">
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">会社名</th>
-                    <td>{{ form.entityname.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">代表者</th>
-                    <td>{{ form.representitive.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">郵便番号</th>
-                    <td>{{ form.zip_entity.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">郵便番号</th>
-                    <td>
-                      {{ form.address1.value }}　{{ form.address2.value }}<br>
-                      {{ form.address3.value }}
-                    </td>
-                  </tr>
 
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">電話番号</th>
-                    <td>{{ form.tel_entity.value }}</td></tr>
-                </tbody>
-              </table>
-            
-              <hr>
-          
-              <div class="d-flex justify-content-start mt-3">
-                <i class="bi bi-person" style="font-size:1.5em; color:darkred;"></i>
-                <h6 class="text-secondary"><b>　お申込者の情報</b></h6>
-              </div>  
-          
-              <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive bg-light">
-                <tbody class="text-center">
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">お名前</th>
-                    <td>{{ form.lastname.value }}　{{ form.firstname.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">電話番号</th>
-                    <td>{{ form.tel_user.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">部署</th>
-                    <td>{{ form.department.value }}</td></tr>
-                  <tr>
-                    <th scope="col" width="33%" class="table-primary">役職</th>
-                
-                    <td>{{ form.title.value }}</td></tr>
-                </tbody>
-              </table>
+<div class="p-1 bg-danger-subtle rounded shadow">
+<!-- 会社情報・お申込者情報カード -->
+<div class="mt-2 py-3 px-3 mb-2 bg-white rounded">
 
-              <hr>
+  <!-- 会社情報 見出し -->
+  <div class="mt-1 d-flex align-items-center">
+    <i class="bi bi-building me-2" style="font-size: 1.5em; color: darkred;"></i>
+    <span class="text-secondary"><b>会社情報</b></span>
+  </div>
 
-              <div class="d-flex justify-content-center mt-2">
+  <!-- 会社情報テーブル -->
+  <div class="table-responsive mt-2 mx-3">
+    <table class="table align-middle mb-1">
+      <tbody>
+        <!-- 会社名 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" width="30%" class="border-top-0 ps-0 text-secondary fw-normal py-1">会社名</th>
+          <td class="border-top-0 pe-0 text-dark fw-medium py-1">{{ form.entityname.value }}</td>
+        </tr>
+        <!-- 代表者 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="ps-0 text-secondary fw-normal py-1">代表者</th>
+          <td class="pe-0 text-dark fw-medium py-1">{{ form.representative.value }}</td>
+        </tr>
+        <!-- 郵便番号 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="ps-0 text-secondary fw-normal py-1">郵便番号</th>
+          <td class="pe-0 text-dark fw-medium py-1">{{ form.zip_entity.value }}</td>
+        </tr>
+        <!-- 住所 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="ps-0 text-secondary fw-normal py-1">住所</th>
+          <td class="pe-0 text-dark fw-medium py-1" style="font-size: 0.85rem;">
+            {{ form.address1.value }} {{ form.address2.value }} {{ form.address3.value }}
+          </td>
+        </tr>
+        <!-- 電話番号 -->
+        <tr>
+          <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-1">電話番号</th>
+          <td class="border-bottom-0 pe-0 text-dark fw-medium py-1">{{ form.tel_entity.value }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- お申込者の情報 見出し -->
+  <div class="mt-3 d-flex align-items-center">
+    <i class="bi bi-person me-2" style="font-size: 1.5em; color: darkred;"></i>
+    <span class="text-secondary"><b>お申込者の情報</b></span>
+  </div>
+
+  <!-- お申込者情報テーブル -->
+  <div class="table-responsive mt-2 mx-3">
+    <table class="table align-middle mb-0">
+      <tbody>
+        <!-- お名前 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" width="30%" class="py-1 ps-0 text-secondary fw-normal">お名前</th>
+          <td class="py-1 pe-0 text-dark fw-medium">{{ form.lastname.value }} {{ form.firstname.value }}</td>
+        </tr>
+        <!-- 電話番号 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="py-1 ps-0 text-secondary fw-normal">電話番号</th>
+          <td class="py-1 pe-0 text-dark fw-medium">{{ form.tel_user.value }}</td>
+        </tr>
+        <!-- 部署 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="py-1 ps-0 text-secondary fw-normal">部署</th>
+          <td class="py-1 pe-0 text-dark fw-medium">{{ form.department.value }}</td>
+        </tr>
+        <!-- 役職 -->
+        <tr>
+          <th scope="row" class="py-1 ps-0 border-bottom-0 text-secondary fw-normal">役職</th>
+          <td class="py-1 pe-0 border-bottom-0 text-dark fw-medium">{{ form.title.value }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</div>
+              <hr class="mt-3">
+
+              <div class="d-flex justify-content-center">
                 <button type="submit" class="btn btn-outline-primary text-primary w-50 shadow"
                   name="actionBtn"
                   value="BackToInput_corp_{{user.id}}">
@@ -946,7 +983,7 @@
                 <button type="submit" class="btn btn-primary ms-1 w-50 shadow"
                   name="actionBtn"
                   value="ToSave_corp_{{user.id}}">
-                  ご入力内容を登録します</button>
+                  ご入力内容を登録</button>
               </div>
 
               {% for field in form %}
@@ -956,13 +993,14 @@
             </form>
           </div> <!-- end col -->
         </div> <!-- end row -->
+        
+      
       
       {% endif %}
     {% endif %} <!-- end of 「if user.type1 == 2」-->
 
-  </div> <!-- end container -->
+  </div>  <!-- end container -->
 </div>
-
 
 {% endblock %}
 
@@ -976,86 +1014,124 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
-  // Submitボタンを押下後「しばらくお待ちください。」を表示する
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        loadingEl.style.display = 'block';
+
+  // ==========================================
+  // 3秒後にメッセージを消す
+  // ==========================================
+  setTimeout(function() {
+    console.log('setTimeoutが認識されました');
+
+    var messages = document.querySelectorAll('.messages div');
+    messages.forEach(function(message) {
+      message.style.display = 'none';
+    });
+  }, 3000); // 3000ミリ秒 = 3秒
+
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+
+
+  console.log('個人の処理エリアまで来てる')
+  // ==========================================
+  // 個人の場合の処理
+  // ==========================================
+  const userInput1 = document.querySelectorAll('.userInput1');
+  const modeChangeBtn1 = document.getElementById('modeChangeBtn1');
+  const addition1_actionBtn = document.getElementById('id_addition1_actionBtn');
+
+  if (modeChangeBtn1) {
+    modeChangeBtn1.addEventListener('click', () => {
+      // すべての .userInput1 の readOnly 状態を反転
+      userInput1.forEach(input => {
+        input.readOnly = !input.readOnly;
+      });
+
+      // 1つ目の要素の状態を見て、ボタンのテキストと表示を切り替え
+      const isReadOnly = userInput1.length > 0 && userInput1[0].readOnly;
+
+      if (isReadOnly) {
+        modeChangeBtn1.innerHTML = `編集 {% bs_icon "pencil-fill" color="white" size="0.80rem" %}`;
+        if (addition1_actionBtn) addition1_actionBtn.style.display = 'none';
+      } else {
+        modeChangeBtn1.innerHTML = `編集やめる {% bs_icon "pencil-fill" color="white" size="0.80rem" %}`;
+        if (addition1_actionBtn) addition1_actionBtn.style.display = 'block';
       }
     });
   }
 
-  // 個人の場合の処理
-  const userInput1 = document.getElementById('userInput1');
-  const modeChangeBtn1 = document.getElementById('modeChangeBtn1');
-  const addition1_actionBtn = document.getElementById('id_addition1_actionBtn');
+  console.log('法人の処理エリアまで来てる')
 
-  modeChangeBtn1.addEventListener('click', () => {
-
-    // 現在の readonly 状態を反転
-    document.querySelectorAll('[id="userInput1"]').forEach(input => {
-      input.readOnly = !input.readOnly;
-    });
-
-    // ボタンの見た目とテキストを状態に合わせて変更
-    if (userInput1.readOnly) {
-      modeChangeBtn1.innerHTML = `編集 {% bs_icon "pencil-fill" color="white" size="0.80rem" %}`;
-      modeChangeBtn1.classList.replace('btn-primary', 'btn-primary');
-    } else {
-      modeChangeBtn1.innerHTML = `編集やめる {% bs_icon "pencil-fill" color="white" size="0.80rem" %}`;
-      modeChangeBtn1.classList.replace('btn-primary', 'btn-primary');
-    }
-
-    if (addition1_actionBtn.style.display === 'none' || addition1_actionBtn.style.display === '' ) {
-      console.log(addition1_actionBtn)
-      addition1_actionBtn.style.display = 'block'
-    } else {
-      console.log(addition1_actionBtn)
-      addition1_actionBtn.style.display = 'none'
-    }
-  });
-
-    
+  // ==========================================
   // 法人の場合の処理
-  const userInput2 = document.getElementById('userInput2');
+  // ==========================================
+  const userInput2 = document.querySelectorAll('.userInput2');
   const modeChangeBtn2 = document.getElementById('modeChangeBtn2');
   const addition2_actionBtn1 = document.getElementById('id_addition2_actionBtn1');
   const addition2_actionBtn2 = document.getElementById('id_addition2_actionBtn2');
 
-  modeChangeBtn2.addEventListener('click', () => {
+  if (modeChangeBtn2) {
+    modeChangeBtn2.addEventListener('click', () => {
+      // すべての .userInput2 の readOnly 状態を反転
+      userInput2.forEach(input => {
+        input.readOnly = !input.readOnly;
+      });
 
-    // 現在の readonly 状態を反転
-    document.querySelectorAll('[id="userInput2"]').forEach(input => {
-      input.readOnly = !input.readOnly;
+      // 1つ目の要素の状態を見て、ボタンのテキストと表示を切り替え（userInput2に修正）
+      const isReadOnly = userInput2.length > 0 && userInput2[0].readOnly;
+
+      if (isReadOnly) {
+        modeChangeBtn2.innerHTML = `編集 {% bs_icon "pencil-fill" color="white" size="0.80rem" %}`;
+        // 色を変えたい場合は以下のように記述（不要なら削除可）
+        // modeChangeBtn2.classList.replace('btn-secondary', 'btn-primary');
+        if (addition2_actionBtn1) addition2_actionBtn1.style.display = 'none';
+        if (addition2_actionBtn2) addition2_actionBtn2.style.display = 'none';
+      } else {
+        modeChangeBtn2.innerHTML = `編集やめる {% bs_icon "pencil-fill" color="white" size="0.80rem" %}`;
+        // modeChangeBtn2.classList.replace('btn-primary', 'btn-secondary');
+        if (addition2_actionBtn1) addition2_actionBtn1.style.display = 'block';
+        if (addition2_actionBtn2) addition2_actionBtn2.style.display = 'block';
+      }
     });
+  }    
 
-    // ボタンの見た目とテキストを状態に合わせて変更
-    if (userInput2.readOnly) {
-      modeChangeBtn2.innerHTML = `編集 {% bs_icon "pencil-fill" color="white" size="0.80rem" %}`;
-      modeChangeBtn2.classList.replace('btn-primary', 'btn-primary');
-    } else {
-      modeChangeBtn2.innerHTML = `編集やめる {% bs_icon "pencil-fill" color="white" size="0.80rem" %}`;
-      modeChangeBtn2.classList.replace('btn-primary', 'btn-primary');
-    }
-
-    if (addition2_actionBtn1.style.display === 'none' || addition2_actionBtn1.style.display === '' ) {
-      console.log(addition2_actionBtn1)
-      addition2_actionBtn1.style.display = 'block'
-    } else {
-      console.log(addition2_actionBtn1)
-      addition2_actionBtn1.style.display = 'none'
-    }
-
-    if (addition2_actionBtn2.style.display === 'none' || addition2_actionBtn2.style.display === '' ) {
-      console.log(addition2_actionBtn2)
-      addition2_actionBtn2.style.display = 'block'
-    } else {
-      console.log(addition2_actionBtn2)
-      addition2_actionBtn2.style.display = 'none'
-    }
-  });
 });
 
 </script>

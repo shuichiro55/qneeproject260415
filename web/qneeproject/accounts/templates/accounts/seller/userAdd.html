@@ -1,5 +1,7 @@
 {% extends "seller/index/base_qconnect.html" %}
 
+{% load bootstrap_icons %}
+
 {% block content %}
 
 <div class="authentication-bg align-items-start">
@@ -26,7 +28,7 @@
           マイページトップ</a>
         </li>
         <li class="breadcrumb-item" aria-current="page">
-          <a href="{% url 'accounts:infoEdit_seller' %}">
+          <a href="{% url 'accounts:settings_seller' %}">
             <i class="bi bi-gear" style="font-size:1.2em; color:text-secondary;"></i>
             設定メニュー</a></li>
         <li class="breadcrumb-item" aria-current="page">
@@ -52,59 +54,87 @@
             {% if applyUser.status == 1 or applyUser.status == -3 %}
 
               <form method="POST" action="{% url 'accounts:userAdd_seller' %}"
-                class="form-group border border-top shadow-sm p-3 bg-light rounded mt-2">
+                class="js-submit-form form-group border border-top shadow-sm p-3 bg-light rounded mt-2">
                 {% csrf_token %}
 
-                <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
-                  <tbody class="text-center">
+                <!-- 申請者情報・権限カード -->
+                <div class="bg-white rounded-3 shadow py-4 px-3 mb-2">
 
-                    <tr class="table-info">
-                      <th scope="col" width="36%" class="table-primary" style="text-align:left;">
-                        承認状況</th>
-                      <td style="text-align: right;">
-                        {{ applyUser.status_char }}</td></tr>
+                  <!-- 申請者の情報 見出し -->
+                  <div class="mt-2 d-flex align-items-center">
+                    <i class="bi bi-person me-2" style="font-size: 1.5em; color: darkred;"></i>
+                    <span class="text-secondary"><b>申請者の情報</b></span>
+                  </div>
 
-                    <tr>
-                      <th scope="col" width="36%" class="table-primary" style="text-align:left;">
-                        申請者</th>
-                      <td style="text-align: right;">
-                        {{ applyUser.personname }}さん</td></tr>
-                    <tr>
-                      <th scope="col" width="36%" class="table-primary" style="text-align:left;">電話番号</th>
-                      <td style="text-align: right;">{{ applyUser.tel_user }}</td></tr>
-                      <tr>
-                      <th scope="col" width="36%" class="table-primary" style="text-align:left;">所属部署</th>
-                      <td style="text-align: right;">{{ applyUser.department }}</td></tr>
-                    <tr>
-                      <th scope="col" width="36%" class="table-primary" style="text-align:left;">役職</th>
-                      <td style="text-align: right;">{{ applyUser.title }}</td></tr>
-                  </tbody>
-                </table>
+                  <!-- 申請者情報テーブル -->
+                  <div class="table-responsive mt-2 mx-3">
+                    <table class="table align-bottom mb-0">
+                      <tbody>
+                        <!-- 承認状況 -->
+                        <tr class="border-bottom border-light-subtle">
+                          <th scope="row" width="30%" class="border-top-0 ps-0 text-secondary fw-normal py-2">承認状況</th>
+                          <td class="border-top-0 pe-0 text-dark fw-middle py-2">{{ applyUser.status_char }}</td>
+                        </tr>
+                        <!-- 申請者 -->
+                        <tr class="border-bottom border-light-subtle">
+                          <th scope="row" class="ps-0 text-secondary fw-normal py-2">申請者</th>
+                          <td class="pe-0 text-dark fw-middle py-2">{{ applyUser.personname }}さん</td>
+                        </tr>
+                        <!-- 電話番号 -->
+                        <tr class="border-bottom border-light-subtle">
+                          <th scope="row" class="ps-0 text-secondary fw-normal py-2">電話番号</th>
+                          <td class="pe-0 text-dark fw-middle py-2">{{ applyUser.tel_user }}</td>
+                        </tr>
+                        <!-- 所属部署 -->
+                        <tr class="border-bottom border-light-subtle">
+                          <th scope="row" class="ps-0 text-secondary fw-normal py-2">所属部署</th>
+                          <td class="pe-0 text-dark fw-middle py-2">{{ applyUser.department }}</td>
+                        </tr>
+                        <!-- 役職 -->
+                        <tr>
+                          <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-2">役職</th>
+                          <td class="border-bottom-0 pe-0 text-dark fw-middle py-2">{{ applyUser.title }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
 
-                <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
-                  <tbody class="text-center">
-                    <tr>
-                      <th scope="col" width="12%" rowspan="3" class="table-primary" style="text-align: left;">
-                        権限</th>
-                      <th width="24%" class="table-primary" style="text-align: left;">すべて</td>
-                      <td style="text-align: right;">
-                        {% if applyUser.canApproveAll %} 権限あり {% else %} 権限なし {% endif %}
-                      </td></tr>
-                    <tr>
-                      <th width="24%" class="table-primary" style="text-align: left;">参加承認</th>
-                      <td style="text-align: right;">
-                        {% if applyUser.canApproveChg %} 権限あり {% else %} 権限なし {% endif %}
-                      </td></tr>
-                    <tr>
-                      <th width="24%" class="table-primary" style="text-align: left;">
-                        Qneeペイ</th>
-                      <td style="text-align: right;">
-                        {% if applyUser.canApproveQpay %} 権限あり {% else %} 権限なし {% endif %}
-                      </td>
-                    </tr>
+                  <!-- 権限 見出し -->
+                  <div class="mt-4 d-flex align-items-center">
+                    <i class="bi bi-shield-check me-2" style="font-size: 1.5em; color: darkred;"></i>
+                    <span class="text-secondary"><b>権限</b></span>
+                  </div>
 
-                  </tbody>
-                </table>
+                  <!-- 権限テーブル -->
+                  <div class="table-responsive mt-2 mx-3">
+                    <table class="table align-bottom mb-0">
+                      <tbody>
+                        <!-- すべて -->
+                        <tr class="border-bottom border-light-subtle">
+                          <th scope="row" width="30%" class="border-top-0 ps-0 text-secondary fw-normal py-2">すべて</th>
+                          <td class="border-top-0 pe-0 text-dark fw-middle py-2">
+                            {% if applyUser.canApproveAll %} 権限あり {% else %} 権限なし {% endif %}
+                          </td>
+                        </tr>
+                        <!-- 参加承認 -->
+                        <tr class="border-bottom border-light-subtle">
+                          <th scope="row" class="ps-0 text-secondary fw-normal py-2">参加承認</th>
+                          <td class="pe-0 text-dark fw-middle py-2">
+                            {% if applyUser.canApproveChg %} 権限あり {% else %} 権限なし {% endif %}
+                          </td>
+                        </tr>
+                        <!-- Qneeペイ -->
+                        <tr>
+                          <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-2">Qneeペイ</th>
+                          <td class="border-bottom-0 pe-0 text-dark fw-middle py-2">
+                            {% if applyUser.canApproveQpay %} 権限あり {% else %} 権限なし {% endif %}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                </div>
 
                 <p></p>
           
@@ -138,7 +168,6 @@
 
               </form>
 
-
               <!-- Bootstrap モーダル本体 -->
               <div class="modal fade" 
                 id="rejectModal{{ applyUser.id }}" tabindex="-1"
@@ -155,8 +184,8 @@
                
                     <!-- DjangoのForm。アクションに処理用URLを指定 -->
                     <form method="POST" action="{% url 'accounts:userAdd_buyer' %}"
-                      class="form-group rounded border border-top shadow"
-                      id="id_PostForm">
+                      class="js-submit-form form-group rounded border border-top shadow"
+                      id="">
                       {% csrf_token %}
 
                       <div class="modal-body">
@@ -199,16 +228,26 @@
                 </div> <!-- end modal-dialog --> 
               </div> <!-- end modal fade -->
 
+            {% else %}
+
+              <div class="row justify-content-center text-center">
+                <br><br>
+                  承認対象のデータはありません。
+                <span class="mt-5">
+                  {% bs_icon 'info-circle' color='cornflowerblue' size='4rem' %}
+                </span>
+              </div>
+
             {% endif %}
 
           {% endif %}
 
 
-          <!-- infoEdit.htmlから遷移して処理する場合 -->
+          <!-- settings.htmlから遷移して処理する場合 -->
           {% if request.session.flag_frWhere == 2 %}
 
             <form method="POST" action="{% url 'accounts:userAdd_seller' %}"
-              class="form-group border border-top shadow-sm bg-light rounded mt-3 pt-0 pb-3 px-3">
+              class="js-submit-form form-group border border-top shadow-sm bg-light rounded mt-3 pt-0 pb-3 px-3">
               {% csrf_token %}         
               {{ form.non_field_errors }}
 
@@ -299,9 +338,15 @@
                 </div>
 
               {% empty %}
-                <div class="row justify-content-center mt-5">
-                  対象データがありません。
+
+                <div class="row justify-content-center text-center">
+                  <br><br>
+                    承認対象データがありません。
+                  <span class="mt-5">
+                    {% bs_icon 'info-circle' color='cornflowerblue' size='4rem' %}
+                  </span>
                 </div>
+
               {% endfor %}
 
             </form>
@@ -323,8 +368,8 @@
                
                   <!-- DjangoのForm。アクションに処理用URLを指定 -->
                   <form method="POST" action="{% url 'accounts:userAdd_buyer' %}"
-                    class="form-group rounded border border-top shadow"
-                    id="id_PostForm">
+                    class="js-submit-form form-group rounded border border-top shadow"
+                    id="">
                     {% csrf_token %}
 
                     <div class="modal-body">
@@ -372,9 +417,15 @@
           {% endif %}
         
         {% else %}
-          <div class="row justify-content-center mt-5">
-            あなたは承認権限者ではありません。
+
+          <div class="row justify-content-center text-center">
+            <br><br>
+              あなたは承認権限者ではありません。
+            <span class="mt-5">
+              {% bs_icon 'info-circle' color='cornflowerblue' size='4rem' %}
+            </span>
           </div>
+
         {% endif %}
 
       </div>
@@ -403,31 +454,7 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
-  console.log('DOMContentLoaded in userAdd_seller.html が認識されました');
-
-  // Submitボタンを押下後「しばらくお待ちください。」を表示する
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        loadingEl.style.display = 'block';
-      }
-    });
-  }
-  
-  const SwitchButtons = document.querySelectorAll('input[type="checkbox"]'); // チェックボックスをすべて取得
-
-  SwitchButtons.forEach(eachButton => {
-    console.log('forEachに入りました');
-
-    if (eachButton.checked) {
-      eachButton.classList.add('active-underline');
-    } else {
-      eachButton.classList.remove('active-underline');
-    }
-  });
-
+  console.log('DOMContentLoaded in userAdd.html が認識されました');
 
   // ==========================================
   // 3秒後にメッセージを消す
@@ -440,6 +467,47 @@ document.addEventListener('DOMContentLoaded', function() {
       message.style.display = 'none';
     });
   }, 3000); // 3000ミリ秒 = 3秒
+
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
 
 
   const SwitchButtons = document.querySelectorAll('input[type="checkbox"]'); // チェックボックスをすべて取得

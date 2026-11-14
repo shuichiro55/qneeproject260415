@@ -27,15 +27,16 @@
               <b>Q n e e のアプリへようこそ</b></span>
           </div>
 
-          <div class="row justify-content-center mt-5">
-            <span class="text-secondary" style="font-size:1.25em">
-              スタッフ・ログイン
-            </span>
-          </div>
+<div class="mt-5 mb-2 row justify-content-center">
+    <span class="text-secondary text-center" style="font-size:1.25em">
+        <i class="bi bi-box-arrow-in-right me-3" style="font-size:1.3em; color:deeppink"></i>
+        スタッフ・ログイン
+    </span>
+</div>
 
           <form method="POST"
             action="{% url 'accounts:login_admin' %}"
-            class="form-group bg-light border border-success-subtle rounded-2 p-3 mb-0 ">
+            class="p-3 mb-0 form-group bg-light border border-top rounded-2 shadow">
             {% csrf_token %}
             {{ form.non_field_errors }}
 
@@ -59,15 +60,15 @@
             </a>
           </div>
 
-          <div class="row justify-content-center mt-4">
-            <span class="text-secondary" style="font-size:1.25em">
-              スタッフ登録
-            </span>
-          </div>
+<div class="row justify-content-center mt-4 mb-2">
+    <span class="text-secondary text-center" style="font-size:1.25em">
+        <i class="bi bi-person-plus me-3" style="font-size:1.3em; color:deeppink"></i>ユーザー登録
+    </span>
+</div>
 
           <form method="GET"
             action="{% url 'accounts:userCreate_admin' %}"
-            class="form-group bg-light border border-success-subtle rounded p-4 mb-3 ">
+            class="p-3 mb-0 form-group bg-light border border-top rounded-2 shadow">
             {% csrf_token %}
             
             <button type="submit" class="btn btn-primary w-100 shadow" >登録する</button>

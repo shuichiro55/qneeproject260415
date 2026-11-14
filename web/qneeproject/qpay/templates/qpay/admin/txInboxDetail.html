@@ -19,7 +19,7 @@
       </div>
     {% endif %}
 
-    <div id="loading">
+    <div id="js-loading-overlay" class="d-none">
       <div class="spinner-border text-primary"
         style="width: 3rem; height: 3rem;"
         role="status">
@@ -163,11 +163,11 @@
             </span>
 
             <form method="POST"
-              class="p-0 m-1"
+              class="js-submit-form p-0 m-1"
               action="{% url 'qpay:txInboxDetail' tx.id %}"
               style="background-color: transparent !important;
                 border-color:transparent !important;"
-              id="id_PostForm">
+              id="">
   
               {% csrf_token %}
               {{ tx.id.as_hide }}
@@ -204,10 +204,10 @@
           <div class="row justify-content-center mb-0">
             <div class="col-3 pe-0">
               <form method="GET"
-                class="p-0 mt-1"
+                class="js-submit-form p-0 mt-1"
                 action="{% url 'qpay:txInbox' %}"
                 style="background-color: transparent !important; border-color:transparent !important;"
-                id="id_PostForm">
+                id="">
 
                 {% csrf_token %}
                 {{ tx.id.as_hide }}
@@ -221,10 +221,10 @@
             <div class="col-9 ps-0">
             
               <form method="POST"
-                class="p-0 m-1"
+                class="js-submit-form p-0 m-1"
                 action="{% url 'qpay:txInboxDetail' tx.id %}"
                 style="background-color: transparent !important; border-color:transparent !important;"
-                id="id_PostForm">
+                id="">
   
                 {% csrf_token %}
                 {{ tx.id.as_hide }}
@@ -281,8 +281,8 @@
 
           <form method="POST"
             action="{% url 'qpay:txInboxDetail' tx.pk %}"
-            class="form-group bg-light border border-top shadow-sm rounded-2 p-3 mb-0"
-            id="id_PostForm">
+            class="js-submit-form form-group bg-light border border-top shadow-sm rounded-2 p-3 mb-0"
+            id="">
             {% csrf_token %}
 
             <div class="mx-4">
@@ -385,9 +385,11 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
-  console.log('setTimeoutの認識前');
+  console.log('setTimeout 認識前');
 
+  // ==========================================
   // 3秒後にメッセージを消す
+  // ==========================================
   setTimeout(function() {
     console.log('setTimeoutが認識されました');
 
@@ -397,17 +399,48 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }, 3000); // 3000ミリ秒 = 3秒
 
-  // Submitボタンを押下後「しばらくお待ちください。」を表示する
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        console.log('loading認識！');
-        loadingEl.style.display = 'block';
-      }
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
     });
   }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+  
+
 });
 
 </script>

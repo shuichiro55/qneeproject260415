@@ -1,4 +1,4 @@
-{% extends "seller/index/base_qconnect.html" %}
+{% extends "buyer/index/base_qconnect.html" %}
 
 {% load bootstrap_icons %}
 
@@ -20,11 +20,12 @@
 
     <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
       aria-label="breadcrumb" role="navigation">
+      
       <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
-        <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_seller' %}">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_buyer' %}">
           {% bs_icon 'house' color='cornflowerblue' size='1.2em' %}
           マイページトップ</a></li>
-        <li class="breadcrumb-item">
+        <li class="breadcrumb-item" aria-current="page">
           {% bs_icon 'gear' color='text-secondary' size='1.2em' %}
           設定メニュー</li>
       </ol>
@@ -35,22 +36,17 @@
       <h5 class="text-secondary ms-3"><b>設定メニュー</b></h5>
     </div>
 
-    <!--
-    <div class="header" style="display: flex; justify-content: space-between; align-items: center;">
-      <h5>{% bs_icon 'bank' size='1.1em' %} 各種登録情報の変更</h5>
-      <a href="{% url 'accounts:mypage_seller' %}" class="btn btn-outline-secondary" >メイン・メニューへ</a>
-    </div>
-    -->
-    
+
     <div class="row justify-content-center mt-3">
       <div class="col-lg-9 p-5 mx-3 bg-light border border-top rounded shadow">
 
         <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3" >
 
           {% if cnt_toBeApproved_add >= 1 %}
-
-            <form method="GET" action="{% url 'accounts:userAdd_seller' %}">
+        
+            <form method="GET" action="{% url 'accounts:userAdd_buyer' %}">
               {% csrf_token %}
+
 
               <button type="submit"
                 class="MenuBtn2 color-9 w-100 rounded-1 shadow"
@@ -73,55 +69,8 @@
               </button>
             </form> <!-- end col -->
           {% endif %}
-
-          <form method="GET" action="{% url 'accounts:bankAccountCreate' %}">
-            {% csrf_token %}
-
-            <button type="submit" 
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow"
-              name="BankAccountInfo"
-              value="BankAccountInfo">
-
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-bank" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              受取口座設定
-            </button>
-          </form>
-
-          <form method="GET" action="{% url 'accounts:passwordChange_seller' %}">
-            {% csrf_token %}
-
-            <button type="submit" 
-              class="MenuBtn2 color-9 w-100 shadow rounded-1"
-              name="next"
-              value="History">
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-key" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              パスワード変更
-
-            </button>
-          </form>
-
-          <form method="GET" action="{% url 'accounts:permissionSets_seller' %}">
-            {% csrf_token %}
-          
-            <button type="submit" 
-              class="MenuBtn2 color-9 w-100 shadow rounded-1"
-              name="next"
-              value="Permission">
-
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-people" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              権限設定
-
-            </button>
-
-          </form>
-
-          <form method="GET" action="{% url 'accounts:profileEdit_seller' %}">
+        
+          <form method="GET" action="{% url 'accounts:profileEdit_buyer' %}">
             {% csrf_token %}
 
             <button type="submit"
@@ -133,10 +82,52 @@
                 <i class="bi bi-pencil-square" style="font-size:2.0em; color:cornflowerblue"></i>
               </span>
               登録情報変更
+
+              {% if flag_sendback == 1 %}
+                　
+                <span class="badge bg-danger text-light rounded-1">
+                  1
+                </span>
+                <span class="visually-hidden">差戻データ</span>
+              {% endif %}
+
             </button>
           </form>
 
-          <form method="GET" action="{% url 'accounts:accountDelete_seller' %}">
+          <form method="GET" action="{% url 'accounts:passwordChange_buyer' %}">
+            {% csrf_token %}
+
+            <button type="submit"
+              class="MenuBtn2 color-9 w-100 rounded-1 shadow"
+              name="next"
+              value="History">
+            
+              <span class="MenuBtn2IconCircle">
+                <i class="bi bi-key" style="font-size:2.2em; color:cornflowerblue"></i>
+              </span>
+              パスワード変更
+            </button>
+          </form>
+
+          <form method="GET" action="{% url 'accounts:permissionSets_buyer' %}">
+            {% csrf_token %}
+            
+            <button type="submit"
+              class="MenuBtn2 color-9 w-100 rounded-1 shadow"
+              name="next"
+              value="Permission">
+
+              <span class="MenuBtn2IconCircle">
+                <i class="bi bi-people" style="font-size:2.2em; color:cornflowerblue"></i>
+              </span>
+              ユーザー権限設定
+
+            </button>
+
+          </form> <!-- end col -->
+
+          <!--
+          <form method="GET" action="{% url 'accounts:accountDelete_buyer' %}">
             {% csrf_token %}
 
             <button type="submit"
@@ -150,6 +141,7 @@
               退会手続き
             </button>
           </form>
+          -->
 
         </div> <!-- end row row-cols-->
       </div>

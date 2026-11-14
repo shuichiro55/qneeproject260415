@@ -28,7 +28,7 @@
         <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_seller' %}">
           {% bs_icon 'house' color='cornflowerblue' size='1.2em' %}
           マイページトップ</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'accounts:infoEdit_seller' %}">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:settings_seller' %}">
           {% bs_icon 'gear' color='cornflowerblue' size='1.2em' %}
           設定メニュー</a></li>
         <li class="breadcrumb-item" aria-current="page">受取口座設定</li>
@@ -159,7 +159,7 @@
           <hr>
 
           <div class="d-flex justify-content-center pt-3 gap-1">
-            <a type="button" href="{% url 'accounts:infoEdit_seller' %}"
+            <a type="button" href="{% url 'accounts:settings_seller' %}"
               class="btn btn-outline-primary shadow w-50">
               設定をやめる</a>
 
@@ -190,53 +190,71 @@
       <div class="row justify-content-center">
 
         <form method="POST"
-          class="form-group col-11 col-md-9 col-lg-6 col-xl-5
-          bg-light border border-top rounded p-4 m-2 shadow">
+          class="mt-3 p-2 form-group col-11 col-md-9 col-lg-6 col-xl-5
+          bg-light border border-top rounded shadow">
           {% csrf_token %}
           {{ form_bankSelect.non_field_errors }}
           {{ form_bankAccount.non_field_errors }}
 
-          <div class="d-flex justify-content-start">
-            <i class="bi bi-bank2" style="font-size:1.5rem; color:deeppink;"></i>
-            <span class="ms-3" style="font-size:1.1rem; font-style:italic">
-              <b>金融機関</b></span>
-          </div>
 
-          <div class="mt-2 mx-2">
-            <table class="table table-sm bg-light
-              table-bordered border-primary-subtle table-responsive">
+<!-- 金融機関情報カード -->
+<div class="py-3 px-3 mb-2 bg-white rounded shadow">
+  <!-- 金融機関 見出し -->
+  <div class="mt-1 d-flex align-items-center">
+    <i class="bi bi-bank2 me-2" style="font-size: 1.35em; color: darkred;"></i>
+    <span class="text-secondary"><b>金融機関</b></span>
+  </div>
 
-              <tbody class="text-center bg-white">
-                <tr>
-                  <th scope="col" width="30%" class="table-primary">
-                    名前</th>
-                  <td width="40%">{{ form_bankAccount.bankName.value }}</td>
-                  <td width="30%">コード：{{ form_bankAccount.bankCode.value }}</td>
-                </tr>
-                <tr>
-                  <th scope="col" width="30%" class="table-primary">
-                    支店</th>
-                  <td width="40%">{{ form_bankAccount.branchName.value }}</td>
-                  <td width="30%">コード：{{ form_bankAccount.branchCode.value }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
+  <!-- 金融機関情報テーブル -->
+  <div class="table-responsive mt-2 mx-3">
+    <table class="table align-middle mb-0">
+      <tbody>
+        <!-- 金融機関名 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" width="30%" class="border-top-0 ps-0 text-secondary fw-normal py-1">金融機関名</th>
+          <td class="border-top-0 pe-0 text-dark fw-medium py-1">{{ form_bankAccount.bankName.value }}</td>
+        </tr>
+        <!-- 金融機関コード -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="ps-0 text-secondary fw-normal py-1">金融機関コード</th>
+          <td class="pe-0 text-dark fw-medium py-1">{{ form_bankAccount.bankCode.value }}</td>
+        </tr>
+        <!-- 支店名 -->
+        <tr class="border-bottom border-light-subtle">
+          <th scope="row" class="ps-0 text-secondary fw-normal py-1">支店名</th>
+          <td class="pe-0 text-dark fw-medium py-1">{{ form_bankAccount.branchName.value }}</td>
+        </tr>
+        <!-- 支店コード -->
+        <tr>
+          <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-1">支店コード</th>
+          <td class="border-bottom-0 pe-0 text-dark fw-medium py-1">{{ form_bankAccount.branchCode.value }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+ 
           <hr>
 
           <div class="d-flex justify-content-start mt-4">
-            <i class="bi bi-person-circle" style="font-size:1.5rem; color:deeppink;"></i>
-            <span class="ms-3" style="font-size:1.1rem; font-style:italic">
+            <i class="bi bi-person-circle" style="font-size:1.3rem; color:darkred;"></i>
+            <span class="ms-3 text-secondary" style="font-size:1.0rem;">
               <b>口座情報の入力</b></span>
           </div>
 
           <div class="mt-3 ms-3">
 
             <div class="form-group row justify-content-center pt-1">
-              <label class="col-md-3 col-form-label pb-0"
+              <!--
+              <label class="pb-0 col-md-3 col-form-label text-secondary"
                 for="{{form_bankAccount.holderName.id_for_label}}" ><h6>口座名義</h6></label>
-              <div class="col-md-9">
+
+              --> 
+              <label class="pb-0 col-md-4 col-form-label text-secondary d-flex align-items-center" for="{{form_bankAccount.holderName.id_for_label}}">
+                <i class="bi bi-person-vcard me-2"></i>
+                <h6 class="mb-0">口座名義</h6>
+              </label>
+              <div class="col-md-8">
                 <input type="form_bankAccount.holderName.widget.input_type" class="form-control"
                   name="{{form_bankAccount.holderName.name}}"
                   value="{{form_bankAccount.holderName.value|default:''}}"
@@ -248,9 +266,15 @@
             {% endif %}
 
             <div class="form-group row justify-content-center pt-2">
-              <label class="col-md-3 col-form-label pb-0"
+              <!--
+                <label class="pb-0 col-md-3 col-form-label text-secondary"
                 for="{{form_bankAccount.accountNumber.id_for_label}}" ><h6>口座番号</h6></label>
-              <div class="col-md-9">
+              -->
+              <label class="pb-0 col-md-4 col-form-label text-secondary d-flex align-items-center" for="{{form_bankAccount.accountNumber.id_for_label}}">
+                <i class="bi bi-123 me-2"></i>
+                <h6 class="mb-0">口座番号</h6>
+              </label>                
+              <div class="col-md-8">
                 <input type="form_bankAccount.accountNumber.widget.input_type" class="form-control"
                   name="{{form_bankAccount.accountNumber.name}}"
                   value="{{form_bankAccount.accountNumber.value|default:''}}"
@@ -290,38 +314,69 @@
     {% if flag_step == 3 %}
 
     <div class="d-flex justify-content-center mt-5">
-      <h5 class="text-secondary"><b>登録内容のご確認</b></h5>
-      <i class="bi bi-bank ms-3" style="font-size:1.6rem; color:deeppink;"></i>
+      <i class="bi bi-bank" style="font-size:1.6rem; color:deeppink;"></i>
+      <h5 class="ms-3 text-secondary"><b>登録内容のご確認</b></h5>
     </div>
 
-    <div class="row justify-content-center px-4">
-      <form method="POST" class="form-group col-md-9 col-lg-7 bg-light border border-success-subtle rounded p-4 mt-2">
+    <div class="mt-2 row justify-content-center mx-4">
+      <form method="POST" class="form-group col-md-9 col-lg-6 col-xl-5"
+        style="background-color: transparent !important;">
         {% csrf_token %}
 
-        <table  width="200px" class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
-          <tbody class="text-center">
-            <tr>
-              <th scope="col" width="35%" class="table-primary">金融機関コード</th>             
-              <td>{{ form_bankAccount.bankCode.value }}</td></tr>
-            <tr>
-              <th scope="col" width="35%" class="table-primary">金融機関名</th>
-              <td>{{ form_bankAccount.bankName.value }}</td></tr>
-            <tr>
-              <th scope="col" width="35%" class="table-primary">支店コード</th>
-              <td>{{ form_bankAccount.branchCode.value }}</td></tr>
-            <tr>
-              <th scope="col" width="35%" class="table-primary">支店名</th>
-              <td>{{ form_bankAccount.branchName.value }}</td></tr>
-            <tr>
-              <th scope="col" width="35%" class="table-primary">口座番号</th>
-              <td>{{ form_bankAccount.accountNumber.value }}</td></tr>
-            <tr>
-              <th scope="col" width="35%" class="table-primary">口座名義</th>
-              <td>{{ form_bankAccount.holderName.value }}</td></tr>
+<!-- お振込先口座情報カード -->
+<div class="mt-3 p-1 bg-danger-subtle rounded shadow">
+    <div class="bg-white rounded py-3 px-3">
+        <!-- 見出し -->
+        <div class="mt-1 d-flex align-items-center">
+            <i class="bi bi-person-vcard me-2" style="font-size: 1.5em; color: darkred;"></i>
+            <span class="text-secondary"><b>口座情報</b></span>
+        </div>
 
-            </tbody>
-        </table>
-
+        <!-- 情報テーブル -->
+        <div class="table-responsive mt-3 mx-3">
+            <table class="table align-middle mb-0">
+                <tbody>
+                    <!-- 金融機関コード -->
+                    <tr class="border-bottom border-light-subtle">
+                        <th scope="row" width="35%" class="border-top-0 ps-0 text-secondary fw-normal py-1">金融機関コード</th>
+                        <td class="border-top-0 pe-0 text-dark fw-medium py-1">
+                          {{ form_bankAccount.bankCode.value }}</td>
+                    </tr>
+                    <!-- 金融機関名 -->
+                    <tr class="border-bottom border-light-subtle">
+                        <th scope="row" class="ps-0 text-secondary fw-normal py-1">金融機関名</th>
+                        <td class="pe-0 text-dark fw-medium py-1">
+                          {{ form_bankAccount.bankName.value }}</td>
+                    </tr>
+                    <!-- 支店コード -->
+                    <tr class="border-bottom border-light-subtle">
+                        <th scope="row" class="ps-0 text-secondary fw-normal py-1">支店コード</th>
+                        <td class="pe-0 text-dark fw-medium py-1">
+                          {{ form_bankAccount.branchCode.value }}</td>
+                    </tr>
+                    <!-- 支店名 -->
+                    <tr class="border-bottom border-light-subtle">
+                        <th scope="row" class="ps-0 text-secondary fw-normal py-1">支店名</th>
+                        <td class="pe-0 text-dark fw-medium py-1">
+                          {{ form_bankAccount.branchName.value }}</td>
+                    </tr>
+                    <!-- 口座番号 -->
+                    <tr class="border-bottom border-light-subtle">
+                        <th scope="row" class="ps-0 text-secondary fw-normal py-1">口座番号</th>
+                        <td class="pe-0 text-dark fw-medium py-1">
+                          {{ form_bankAccount.accountNumber.value }}</td>
+                    </tr>
+                    <!-- 口座名義 -->
+                    <tr>
+                        <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-1">口座名義</th>
+                        <td class="border-bottom-0 pe-0 text-dark fw-medium py-1">
+                          {{ form_bankAccount.holderName.value }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
         <hr>
 
         <div class="d-flex justify-content-center pt-3 gap-1">
@@ -373,7 +428,62 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
-  console.log('DOMContentLoadedが認識されました');
+  console.log('DOMContentLoaded in bankAccountCreate2.html が認識されました');
+
+
+  // ==========================================
+  // 3秒後にメッセージを消す
+  // ==========================================
+  setTimeout(function() {
+    console.log('setTimeoutが認識されました');
+
+    var messages = document.querySelectorAll('.messages div');
+    messages.forEach(function(message) {
+      message.style.display = 'none';
+    });
+  }, 3000); // 3000ミリ秒 = 3秒
+
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+
 
   const BankSearchInput = document.getElementById('id_bankSearchInput');
   const BankSelect = document.getElementById('id_bankSelect');

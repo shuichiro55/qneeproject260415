@@ -17,7 +17,20 @@
         {% endfor %}
       </div>
     {% endif %}
-    
+
+    <!-- 画面固定のユーザー情報カード -->
+    <div class="position-fixed bottom-0 end-0 m-3 px-3 py-2 bg-white border rounded shadow-lg" style="z-index: 1050; max-width: 250px;">
+      <div class="d-flex align-items-center">
+        <div class="flex-grow-1">
+          <div class="small text-muted fw-bold">ログイン中のユーザー</div>
+          <!-- DjangoのコンテキストからIDとメールアドレスを表示 -->
+          <div class="text-dark truncate" style="font-size: 0.85rem;">{{ loginUser.personname }}さん</div>
+          <div class="text-secondary" title="{{ loginUser.email }}" style="font-size: 0.65rem;">{{ user.email }}</div>
+          <!-- <div class="text-secondary small text-truncate" title="{{ loginUser.email }}">{{ user.email }}</div> -->
+        </div>
+      </div>
+    </div>
+
     <div class="row justify-content-center mt-2 mx-4">
       <div class="col-md-10">
         <div class="alert alert-warning py-2 my-0" role="alert">
@@ -117,7 +130,7 @@
       <div class="row justify-content-center mt-1 mx-3">
         <div class="col-md-10">
 
-          <form method="GET" action="{% url 'accounts:infoEdit_buyer' %}" class="mt-3">
+          <form method="GET" action="{% url 'accounts:settings_buyer' %}" class="mt-3">
             {% csrf_token %}
 
             <button type="submit"
@@ -129,7 +142,7 @@
                 <i class="bi bi-gear" style="font-size:2.0em; color:cornflowerblue;"></i>
               </span>
               <span class="MenuBtn1Text ms-3">
-                <h5>設定・承認メニューへ</h5>
+                <h5>設定・承認</h5>
               </span>
 
               <!-- ユーザー追加の承認待ちがある場合に件数表示 -->  
@@ -270,16 +283,16 @@
                   <h5 class="my-0 fw-normal">設定・承認</h5>
                 </div>
                 <div class="card-body shadow pb-0">
-                  {% bs_icon 'pencil-square' color='cornflowerblue' size='2.5em' %}
+                  {% bs_icon 'gear' color='cornflowerblue' size='2.5em' %}
 
-                  <form method="GET" action="{% url 'accounts:infoEdit_buyer' %}" class="mt-3">
+                  <form method="GET" action="{% url 'accounts:settings_buyer' %}" class="mt-3">
                     {% csrf_token %}
                     
                     <button type="submit"
                       class="w-100 shadow btn btn-outline-primary btn-lg"
                       name="next"
                       value="myinfo">
-                      ご編集へ
+                      メニューへ
 
                       <!-- ユーザー追加の承認待ちがある場合に件数表示 -->  
                       {% if cnt_toBeApproved_add >= 1 or flag_sendback == 1 %}

@@ -12,12 +12,17 @@ env = environ.Env()
 envpath = '/var/www/app1/web/qneeproject/.env'
 env.read_env(envpath)
 
-#envpath = os.path.join(BASE_DIR, '.env')
-#上記の場合、一番上のqneeprojectフォルダではなくその下のqneeprojectを見に行く
+# .env ファイルが存在する場合のみ読み込む
+if Path(envpath).exists(): env.read_env(str(envpath))
+print(f'Loaded environment variables from: {envpath}')
 
 
+# 1. 【超重要】django-environ を完全にバイパスして値を確定させる
+# OSの環境変数、または .env から直接 Python で値を引き抜きます
+SECRET_KEY = os.environ.get('SECRET_KEY')
+# 2. それでも見つからない（.envが読めていない）場合の最終防衛策
+if not SECRET_KEY: SECRET_KEY = 'django-insecure-fallback-dev-key'
 
-SECRET_KEY =env('SECRET_KEY')
 ALLOWED_HOSTS =env.list('ALLOWED_HOSTS')
 print(f'ALLOWED_HOSTS={ALLOWED_HOSTS}')
 #ALLOWED_HOSTS = ['*']

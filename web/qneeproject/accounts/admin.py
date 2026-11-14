@@ -3,6 +3,7 @@ from .models import CustomUser
 from .models import LegalEntity
 from .models import BankAccount
 from .models import CorpInfo
+from .models import AccountHistory
 
 class CustomerUserAdmin(admin.ModelAdmin):
   #list_display = ('personname', 'type1', 'type2',)
@@ -10,7 +11,7 @@ class CustomerUserAdmin(admin.ModelAdmin):
   #pass
 
 class LegalEntityAdmin(admin.ModelAdmin):
-  list_display = ('type1', 'type2', 'entityname', 'representitive', )
+  list_display = ('type1', 'type2', 'entityname', 'representative', )
 
 class UserEntityRelationAdmin(admin.ModelAdmin):
   #list_display = ('personname', 'entityname', 'email')
@@ -22,7 +23,11 @@ class BankAccountAdmin(admin.ModelAdmin):
 class CorpInfoAdmin(admin.ModelAdmin):
   list_display = ('entityname', 'status', 'created_at',)
 
+class AccountHistoryAdmin(admin.ModelAdmin):
+  list_display = ('event_type', 'personname_backup', 'email_backup', 'entityname_backup', 'operator_backup', 'created_at',)
+
 admin.site.register(CustomUser, CustomerUserAdmin)
 admin.site.register(LegalEntity, LegalEntityAdmin)
 admin.site.register(BankAccount, BankAccountAdmin)
 admin.site.register(CorpInfo, CorpInfoAdmin)
+admin.site.register(AccountHistory, AccountHistoryAdmin)

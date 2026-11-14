@@ -1,5 +1,7 @@
 {% extends "buyer/index/base_qconnect.html" %}
 
+{% load bootstrap_icons %}
+
 {% block content %}
 
 <div class="authentication-bg align-items-start">
@@ -16,15 +18,6 @@
       </div>
     {% endif %}
 
-    <div id="loading">
-      <div class="spinner-border text-primary"
-        style="width: 3rem; height: 3rem;"
-        role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-5">処理中です... しばらくお待ちください</p>
-    </div>
-
     <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
       aria-label="breadcrumb" role="navigation">
       <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
@@ -34,7 +27,7 @@
           マイページトップ</a>
         </li>
         <li class="breadcrumb-item" aria-current="page">
-          <a href="{% url 'accounts:infoEdit_buyer' %}">
+          <a href="{% url 'accounts:settings_buyer' %}">
             <i class="bi bi-gear" style="font-size:1.2em; color:text-secondary;"></i>
             設定メニュー</a></li>
         <li class="breadcrumb-item" aria-current="page">
@@ -58,8 +51,8 @@
             </div> 
 
             <form method="POST" action="{% url 'accounts:userAdd_buyer' %}"
-              class="form-group bg-light rounded border border-top shadow p-3 mt-3"
-              id="id_PostForm">
+              class="js-submit-form form-group bg-light rounded border border-top shadow p-3 mt-3"
+              id="">
               {% csrf_token %}
 
               <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
@@ -161,8 +154,8 @@
                
                   <!-- DjangoのForm。アクションに処理用URLを指定 -->
                   <form method="POST" action="{% url 'accounts:userAdd_buyer' %}"
-                    class="form-group rounded border border-top shadow"
-                    id="id_PostForm">
+                    class="js-submit-form form-group rounded border border-top shadow"
+                    id="">
                     {% csrf_token %}
 
                     <div class="modal-body">
@@ -208,7 +201,7 @@
           {% endif %}
 
 
-          <!-- infoEdit.htmlから遷移して処理する場合 -->
+          <!-- settings.htmlから遷移して処理する場合 -->
           {% if request.session.flag_frWhere == 2 %}
 
             <div class="d-flex justify-content-center mt-5">
@@ -217,8 +210,8 @@
             </div> 
 
             <form method="POST" action="{% url 'accounts:userAdd_buyer' %}"
-              class="form-group border border-top shadow bg-light rounded mt-3 pt-0 pb-3 px-3"
-              id="id_PostForm">
+              class="js-submit-form form-group border border-top shadow bg-light rounded mt-3 pt-0 pb-3 px-3"
+              id="">
               {% csrf_token %}         
               {{ form.non_field_errors }}
 
@@ -323,8 +316,8 @@
                
                       <!-- DjangoのForm。アクションに処理用URLを指定 -->
                       <form method="POST" action="{% url 'accounts:userAdd_buyer' %}"
-                        class="form-group rounded border border-top shadow"
-                        id="id_PostForm">
+                        class="js-submit-form form-group rounded border border-top shadow"
+                        id="">
                         {% csrf_token %}
 
                         <div class="modal-body">
@@ -416,15 +409,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
   console.log('DOMContentLoaded in userAdd_buyer.html が認識されました');
 
-  // ローディング表示（要素が存在する場合のみ実行してエラーを防ぐ）
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) loadingEl.style.display = 'block';
-    });
-  }
-
   // ==========================================
   // 3秒後にメッセージを消す
   // ==========================================
@@ -437,6 +421,47 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }, 3000); // 3000ミリ秒 = 3秒
 
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+  
 
   const SwitchButtons = document.querySelectorAll('input[type="checkbox"]'); // チェックボックスをすべて取得
 

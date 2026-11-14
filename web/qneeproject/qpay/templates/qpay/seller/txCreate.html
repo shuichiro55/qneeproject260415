@@ -19,6 +19,15 @@
     </div>
     {% endif %}
 
+    <div id="js-loading-overlay" class="d-none">
+      <div class="spinner-border text-primary"
+        style="width: 3rem; height: 3rem;"
+        role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+      <p class="mt-5">処理中です... しばらくお待ちください</p>
+    </div>
+    
     <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
       aria-label="breadcrumb" role="navigation">
       <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">

@@ -5,12 +5,21 @@ import environ
 DEBUG = True
 
 env = environ.Env()
-envpath = '/var/www/app1/web/qneeproject/.env'
-env.read_env(envpath)
+envpath = BASE_DIR / '.env' #/var/www/app1/web/qneeproject/.env'
 
-# --- ここを追加・修正 --- 20260927
-# .env から SECRET_KEY を読み込む（見つからない場合のデフォルト値も設定可能）
-SECRET_KEY = env('SECRET_KEY', default='django-insecure-fallback-dev-key')
+# .env ファイルが存在する場合のみ読み込む
+if Path(envpath).exists():
+  env.read_env(str(envpath))
+  print(f'Loaded environment variables from: {envpath}')
+else:
+  print(f'envpathの指定先がありません！')
+  
+# 1. 【超重要】django-environ を完全にバイパスして値を確定させる
+# OSの環境変数、または .env から直接 Python で値を引き抜きます
+SECRET_KEY = os.environ.get('SECRET_KEY')
+# 2. それでも見つからない（.envが読めていない）場合の最終防衛策
+if not SECRET_KEY: SECRET_KEY = 'django-insecure-fallback-dev-key'
+
 
 # 開発環境では「http」しか対応していない
 PROTOCOL = os.environ.get('SITE_PROTOCOL', 'http')

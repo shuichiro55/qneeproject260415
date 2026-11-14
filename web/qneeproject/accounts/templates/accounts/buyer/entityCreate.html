@@ -19,7 +19,7 @@
         {% endfor %}
       </div>
     {% endif %}
-    
+
     <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
       aria-label="breadcrumb" role="navigation">
       <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
@@ -71,7 +71,7 @@
           <h5 class="text-secondary ms-3"><b>本登録（ご入力）</b></h5>
         </div> 
 
-        <form method="POST" class="h-adr"> <!--「class="adr"」は郵便番号から住所を自動入力するため -->
+        <form method="POST" class="js-submit-form h-adr"> <!--「class="adr"」は郵便番号から住所を自動入力するため -->
           {% csrf_token %}
           {{ form.non_field_errors }}
 
@@ -107,22 +107,22 @@
 
           <div class="form-group row justify-content-center px-4">
             <label class="col-md-3 col-lg-2 col-form-label pb-1"
-              for="{{form.representitive.id_for_label}}" >
+              for="{{form.representative.id_for_label}}" >
               代表者名
             </label>
             <div class="col-md-7 col-lg-6 col-xl-4">
-              <input type="{{form.representitive.widget.input_type}}" class='form-control'
-                name="{{form.representitive.name}}"
-                value="{{form.representitive.value|default:''}}"
+              <input type="{{form.representative.widget.input_type}}" class='form-control'
+                name="{{form.representative.name}}"
+                value="{{form.representative.value|default:''}}"
                 placeholder="記入例：窮仁 太郎"
-                id="{{form.representitive.id_for_label}}" >
+                id="{{form.representative.id_for_label}}" >
             </div>
           </div>
-          {% if form.representitive.errors %}
+          {% if form.representative.errors %}
             <div class="row justify-content-center px-4 mb-2">
               <div class="col-md-10 col-lg-8 col-xl-6 text-left"
                 style="color:red; font-size: 0.85rem;">
-                {{ form.representitive.errors.as_text }}</div>
+                {{ form.representative.errors.as_text }}</div>
             </div>
           {% endif %}
 
@@ -388,7 +388,8 @@
 
           <div class="row justify-content-center mt-4 px-4">
             <div class="col-md-10 col-lg-8 col-xl-6">
-              <button type="submit" class="btn btn-primary w-100 shadow"
+              <button type="submit"
+                class="btn btn-primary w-100 shadow"
                 name="next1"
                 value="ToConfirm_{{user.id}}">
                 ご入力内容の確認に進む
@@ -436,7 +437,7 @@
                 <td>{{ form.entityname.value }}</td></tr>
               <tr>
                 <th scope="col" width="33%" class="table-primary">代表者</th>
-                <td>{{ form.representitive.value }}</td></tr>
+                <td>{{ form.representative.value }}</td></tr>
               <tr>
                 <th scope="col" width="33%" class="table-primary">郵便番号</th>
                 <td>{{ form.zip_entity.value }}</td></tr>
@@ -478,7 +479,7 @@
 
           <hr>
 
-          <form method="POST">
+          <form method="POST" class="js-submit-form">
             {% csrf_token %}
 
             <div class="d-flex justify-content-center mt-2">
@@ -509,3 +510,70 @@
 
 {% endblock %}
 
+
+{% block extrajs %}
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  // ==========================================
+  // 3秒後にメッセージを消す
+  // ==========================================
+  setTimeout(function() {
+    console.log('setTimeoutが認識されました');
+
+    var messages = document.querySelectorAll('.messages div');
+    messages.forEach(function(message) {
+      message.style.display = 'none';
+    });
+  }, 3000); // 20000ミリ秒 = 20秒
+
+  
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+  
+
+});
+
+
+</script>
+
+{% endblock %}

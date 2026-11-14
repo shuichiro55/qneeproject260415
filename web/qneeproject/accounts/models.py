@@ -37,17 +37,17 @@ class LegalEntity(models.Model):
   choices1 = ((1, 'パートナー'), (2, 'ゲスト'), (3, 'Qnee'))
   type1 = models.IntegerField(default=1, null=False, blank=True, choices=choices1) #ユーザーが入力しない想定
 
-  choices2 = ((1, '個人（法人組織でない）'), (2, '法人'))
+  choices2 = ((1, '個人（非法人）'), (2, '法人'))
   type2 = models.IntegerField(default=1, null=False, blank=True, choices=choices2)
 
   entityname = models.CharField(
     '取引主体名', max_length=100,
     unique=False, null=False, blank=False, default="",
     validators=[name_validator],)
-    #error_messages={'unique':_("ご入力の名前は既に存在します。次のリストからお選び下さい。")},)
-  #企業の場合の入力値、個人の場合はuser.nameが入る
+    # error_messages={'unique':_("ご入力の名前は既に存在します。次のリストからお選び下さい。")},)
+    # 企業の場合の入力値、個人の場合はuser.nameが入る
 
-  representitive = models.CharField(
+  representative = models.CharField(
     '代表者名', max_length=100,
     unique=False, null=True, blank=True,
     validators=[name_validator],
@@ -59,7 +59,8 @@ class LegalEntity(models.Model):
   #######################################
 
   tel_entity = PhoneNumberField(_('電話番号'), max_length=30,
-    null=False, blank=False, default="", validators=[tel_validator])
+    null=False, blank=False, default="", region="JP",
+    error_messages={'invalid': '有効な電話番号を入力してください。'})
 
   zip_entity = models.CharField(_('郵便番号'), max_length=15,
     null=False, blank=False, default="",validators=[zip_validator])
@@ -101,7 +102,14 @@ class LegalEntity(models.Model):
   joined_at = models.DateTimeField(_('登録日'), null=True, blank=True)
 
 
+  class Meta: # 管理画面トップでの表示
+    verbose_name = 'エンティティ'
+    verbose_name_plural = 'エンティティ' #[-s]として複数形で表示されるとき    verbose_name_plural = '銀行口座'
+    ordering = ['-joined_at']
+
   def __str__(self):
+    # データを1件だけ扱う場所（「〇〇を追加」「〇〇を変更」など）で
+    # 表示される単数形の名前を「エンティティ」に設定しています。
     return f'{self.entityname}'
 
 
@@ -163,13 +171,17 @@ class BankAccount(models.Model):
   accountNumber_validator = RegexValidator(regex=r'^[0-9]+$', message = _("口座番号は数字でご入力ください。ex '1234567'"))
   accountNumber = models.CharField('口座番号', max_length=10, null=False, blank=False, default="", validators=[accountNumber_validator])
 
+  class Meta: # 管理画面での表示
+    verbose_name = '銀行口座'
+    verbose_name_plural = '銀行口座' #[-s]として複数形で表示されるとき    verbose_name_plural = '銀行口座'
 
-""" ユーザーが参加する場合の承認ステータス """
-""" パートナーの一人目の承認はQneeが行い、二人目以降はパートナーの権限者が行う """
-""" ゲスト一人目の承認はパートナーが行い、二人目はゲスト内で行う """
 
 class status(models.IntegerChoices):
 
+  """ ユーザーが参加する場合の承認ステータス """
+  """ パートナーの一人目の承認はQneeが行い、二人目以降はパートナーの権限者が行う """
+  """ ゲスト一人目の承認はパートナーが行い、二人目はゲスト内で行う """
+  
   """ 承認された参加者かを判定するフラグ """
   UNPROCCESSED = 0    # 初期値
   ADD_APPLIED = 1     # 申請済み（承認前）
@@ -240,7 +252,8 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     null=False, blank=True, default=0, choices=choice2)
 
   tel_user = PhoneNumberField(_('電話番号'),
-    max_length=30, null=False, blank=False, default="", validators=[tel_validator])
+    max_length=30, null=False, blank=False, default="", region="JP",
+    error_messages={'invalid': '有効な電話番号を入力してください。'},)  # 英語のエラーを日本語に上書き
   
   zip_user = models.CharField(_('郵便番号'),
     max_length=15, null=True, blank=True, default="", validators=[zip_validator])
@@ -319,13 +332,13 @@ class CustomUser(AbstractBaseUser, PermissionsMixin):
     """
     return self.email
 
+  class Meta: # 管理画面トップでの表示
+    verbose_name = 'ユーザー'
+    verbose_name_plural = 'ユーザー' #[-s]として複数形で表示されるとき
+    ordering = ['-created_at']
+
   def __str__(self):
     return f'{self.email}'
-
-  class Meta:
-    verbose_name = 'ユーザー'  # ← これを指定
-    verbose_name_plural = 'ユーザー'
-
 
 from django.core.validators import FileExtensionValidator
 import os
@@ -379,7 +392,7 @@ class CorpInfo(models.Model):
     validators=[name_validator],)
     #error_messages={'unique':_("ご入力の名前は既に存在します。次のリストからお選び下さい。")},)
   
-  representitive = models.CharField(
+  representative = models.CharField(
     '代表者名', max_length=100,
     unique=False, null=True, blank=True,
     validators=[name_validator],
@@ -391,7 +404,8 @@ class CorpInfo(models.Model):
   #######################################
 
   tel_entity = PhoneNumberField(_('電話番号'), max_length=30,
-    null=True, blank=True, default="", validators=[tel_validator])
+    null=True, blank=True, default="", region="JP",
+    error_messages={'invalid': '有効な電話番号を入力してください。'},)  # 英語のエラーを日本語に上書き)
 
   #企業の場合、住所は全部入力する
   zip_entity = models.CharField(_('郵便番号'), max_length=15,
@@ -451,7 +465,68 @@ class CorpInfo(models.Model):
     super().save(*args, **kwargs)
     # この段階ではインスタンスIDが存在するので、user_directory_path関数でinstance.idが使える
 
+  class Meta: # 管理画面トップでの表示
+    verbose_name = '企業情報'
+    verbose_name_plural = '企業情報' #[-s]として複数形で表示されるとき
+    ordering = ['-created_at']
+
   def __str__(self):
     return f'{self.entityname}'
+
+
+class AccountHistory(models.Model):
+  """ユーザー・エンティティの参加・参加否認・退会を記録するモデル """
+
+  choices1 = ((1, 'パートナー'), (2, 'ゲスト'), (3, 'Qnee'))
+  type1 = models.IntegerField(default=1, null=False, blank=True, choices=choices1) #ユーザーが入力しない想定
+
+  choices2 = ((1, '個人（法人組織でない）'), (2, '法人'))
+  type2 = models.IntegerField(default=1, null=False, blank=True, choices=choices2)
+
+  class EventChoices(models.TextChoices):
+    JOINTED = 'jointed',  '参加'
+    REJECTED = 'rejected', '否認'
+    WITHDRAWN = 'withdrawn', '退会'
+
+  # ユーザーとの紐付け（退会・否認後もログを残すため、SET_NULLやPROTECTを推奨）
+  # Custom Userモデルを使用している場合は settings.AUTH_USER_MODEL を指定
+  #user = models.ForeignKey(
+  #  CustomUser,
+  #  on_delete=models.SET_NULL, # 親（参照先）削除時、この項目がNULLに
+  #  null=True, blank=True,
+  #  related_name='user_acchistory',
+  #  verbose_name='ユーザー')
+
+  # アクションの種類（否認か、退会か）
+  event_type = models.CharField('状態タイプ',
+    max_length=20, choices=EventChoices.choices)
+  
+  # ユーザーが削除された場合でも、当時の情報を残すためのバックアップフィールド
+  email_backup = models.CharField('メールアドレス', max_length=150, blank=True)
+  personname_backup = models.CharField('ユーザー名', max_length=150, blank=True)
+  entityname_backup = models.CharField('エンティティ名', max_length=150, blank=True)
+
+  # 理由（否認理由や、退会アンケートの理由など）
+  reason = models.TextField('理由・備考', blank=True, null=True)
+
+  # Qneeに対するメッセージ
+  message = models.TextField('Qnee宛メッセージ', blank=True, null=True)
+
+  # 誰が操作したか（退会は本人、否認は管理者など）
+  choices3 = ((1, 'パートナー'), (2, 'ゲスト'), (3, 'Qnee'))
+  operator_type1 = models.IntegerField(default=1, null=False, blank=True, choices=choices3) #ユーザーが入力しない想定
+  operator_backup = models.CharField(
+    '処理者名/メールアドレス', max_length=150, blank=True)
+
+  created_at = models.DateTimeField('記録日時', auto_now_add=True)
+
+  class Meta: # 管理画面トップでの表示
+    verbose_name = 'アカウント履歴'
+    verbose_name_plural = 'アカウント履歴'
+    ordering = ['-created_at']
+
+  def __str__(self):
+    return f"{self.personname_backup or self.user} - ({self.created_at})"
+
 
 

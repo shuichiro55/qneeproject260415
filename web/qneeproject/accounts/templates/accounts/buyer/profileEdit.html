@@ -20,22 +20,13 @@
       </div>
     {% endif %}
 
-    <div id="loading">
-      <div class="spinner-border text-primary"
-        style="width: 3rem; height: 3rem;"
-        role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-5">処理中です... しばらくお待ちください</p>
-    </div>
-
     <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
       aria-label="breadcrumb" role="navigation">
       <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
         <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_buyer' %}">
           {% bs_icon 'house' color='cornflowerblue' size='1.2em' %}
           マイページトップ</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'accounts:infoEdit_buyer' %}">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:settings_buyer' %}">
           {% bs_icon 'gear' color='cornflowerblue' size='1.2em' %}
           設定メニュー</a></li>
         <li class="breadcrumb-item">
@@ -61,7 +52,7 @@
 
             <div class="d-flex justify-content-end">
               <div class="d-flex">
-                <a type="button" href="{% url 'accounts:infoEdit_buyer' %}"
+                <a type="button" href="{% url 'accounts:settings_buyer' %}"
                   class="btn btn-outline-primary py-0 px-4 rounded-1 shadow"
                   style="font-size:0.80rem">
                   戻る</a>
@@ -78,7 +69,7 @@
           </div>
         </div>
 
-        <form method="POST" class="h-adr" id="id_PostForm"> <!--「class="adr"」は郵便番号から住所を自動入力するため -->
+        <form method="POST" class="js-submit-form h-adr" id=""> <!--「class="adr"」は郵便番号から住所を自動入力するため -->
           {% csrf_token %}
 
           {{ form.non_field_errors }}
@@ -135,26 +126,26 @@
           <div class="form-group row justify-content-center px-4">
             <label class="col-md-3 col-lg-2 col-form-label pb-0"
               style="font-size:0.9rem"
-              for="{{form.representitive.id_for_label}}">
+              for="{{form.representative.id_for_label}}">
               代表者名
             </label>
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-1">
-              <input type="{{form.representitive.widget.input_type}}"
+              <input type="{{form.representative.widget.input_type}}"
                 style="font-size:0.9rem"
                 class='form-control'
-                name="{{form.representitive.name}}"
-                value="{{form.representitive.value|default:''}}"
+                name="{{form.representative.name}}"
+                value="{{form.representative.value|default:''}}"
                 placeholder="記入例：窮仁 太郎"
                 id="userInput"
                 readonly
                 {% if user.canApproveAll != True and user.canApproveChg != True %} disable {% endif %}>
             </div>
           </div>
-          {% if form.representitive.errors %}
+          {% if form.representative.errors %}
             <div class="row justify-content-center px-4 mb-2">
               <div class="col-md-10 col-lg-8 col-xl-6 text-left"
                 style="color:red; font-size:0.85em;">
-                {{ form.representitive.errors.as_text }}</div>
+                {{ form.representative.errors.as_text }}</div>
             </div>
           {% endif %}
 
@@ -301,7 +292,7 @@
               <div class="col-md-10 col-lg-8 col-xl-6">
                 <div class="d-flex">
                   <!--
-                  <a type="button" href="{% url 'accounts:infoEdit_buyer' %}"
+                  <a type="button" href="{% url 'accounts:settings_buyer' %}"
                     class="btn btn-outline-primary w-50 shadow"
                     style="font-size:0.9rem">
                     メニューに戻る
@@ -502,7 +493,7 @@
 
                 <div class="d-flex">
                   <!--
-                  <a type="button" href="{% url 'accounts:infoEdit_buyer' %}"
+                  <a type="button" href="{% url 'accounts:settings_buyer' %}"
                     class="btn btn-outline-primary w-50 shadow"
                     style="font-size:0.9rem">
                     メニューに戻る
@@ -590,7 +581,7 @@
                       <td class="table-primary" colspan="1" style="text-align:left; vertical-align:top">
                         代表者</td>
                       <td colspan="1" style="text-align:right" class="pe-2">
-                        {{ corpInfo.applyEntity.representitive }}</td>            
+                        {{ corpInfo.applyEntity.representative }}</td>            
                     </tr>
 
                     <tr class="pe-2">
@@ -619,7 +610,7 @@
                       <td class="table-primary" colspan="1" style="text-align:left; vertical-align:top">
                         代表者</td>
                       <td colspan="1" style="text-align:right" class="pe-2">
-                        {{ corpInfo.representitive }}</td>
+                        {{ corpInfo.representative }}</td>
                     </tr>
                     <tr>
                       <td class="table-primary" colspan="1" style="text-align:left; vertical-align:middle">
@@ -741,7 +732,7 @@
                     <td class="table-primary" colspan="1" class="table-primary" style="vertical-align:top">
                       代表者</td>
                     <td colspan="1" style="text-align:right" class="pe-2">
-                      {{ corpInfo.applyEntity.representitive }}</td>            
+                      {{ corpInfo.applyEntity.representative }}</td>            
                   </tr>
 
                   <tr>
@@ -770,7 +761,7 @@
                     <td class="table-primary" colspan="1" style="text-align:center; vertical-align:top">
                       代表者</td>
                     <td colspan="1" style="text-align:right" class="pe-2">
-                      {{ corpInfo.representitive }}</td>
+                      {{ corpInfo.representative }}</td>
                   </tr>
                   <tr>
                     <td class="table-primary" colspan="1"
@@ -803,7 +794,7 @@
           {% csrf_token %}
 
           {{form.entityname.as_hidden}}
-          {{form.representitive.as_hidden}}
+          {{form.representative.as_hidden}}
           {{form.tel_entity.as_hidden}}
           {{form.zip_entity.as_hidden}}
           {{form.address1.as_hidden}}
@@ -975,7 +966,7 @@
           <div class="row justify-content-center mt-3 px-4">
             <div class="col-md-10 col-lg-8 col-xl-6">
               <div class="d-flex">
-                <a type="button" href="{% url 'accounts:infoEdit_buyer' %}"
+                <a type="button" href="{% url 'accounts:settings_buyer' %}"
                   class="btn btn-outline-primary w-50 shadow"
                   style="font-size:0.9rem">
                   メニューに戻る
@@ -1058,26 +1049,26 @@
           <div class="form-group row justify-content-center px-4">
             <label class="col-md-3 col-lg-2 col-form-label pb-0"
               style="font-size:0.9rem"
-              for="{{form.representitive.id_for_label}}">
+              for="{{form.representative.id_for_label}}">
               代表者名
             </label>
             <div class="col-md-7 col-lg-6 col-xl-4 ms-1 pb-1">
-              <input type="{{form.representitive.widget.input_type}}"
+              <input type="{{form.representative.widget.input_type}}"
                 style="font-size:0.9rem"
                 class='form-control'
-                name="{{form.representitive.name}}"
-                value="{{form.representitive.value|default:''}}"
+                name="{{form.representative.name}}"
+                value="{{form.representative.value|default:''}}"
                 placeholder="記入例：窮仁 太郎"
                 id="userInput"
                 readonly
                 {% if user.canApproveAll != True and user.canApproveChg != True %} disable {% endif %}>
             </div>
           </div>
-          {% if form.representitive.errors %}
+          {% if form.representative.errors %}
             <div class="row justify-content-center px-4 mb-2">
               <div class="col-md-10 col-lg-8 col-xl-6 text-left"
                 style="color:red; font-size:0.85em;">
-                {{ form.representitive.errors.as_text }}</div>
+                {{ form.representative.errors.as_text }}</div>
             </div>
           {% endif %}
 
@@ -1220,7 +1211,7 @@
           <div class="row justify-content-center mt-3 px-4">
             <div class="col-md-10 col-lg-8 col-xl-6">
               <div class="d-flex">
-                <a type="button" href="{% url 'accounts:infoEdit_buyer' %}"
+                <a type="button" href="{% url 'accounts:settings_buyer' %}"
                   class="btn btn-outline-primary w-50 shadow"
                   style="font-size:0.9rem">
                   戻る
@@ -1419,7 +1410,7 @@
           <div class="row justify-content-center mt-3 px-4">
             <div class="col-md-10 col-lg-8 col-xl-6">
               <div class="d-flex">
-                <a type="button" href="{% url 'accounts:infoEdit_buyer' %}"
+                <a type="button" href="{% url 'accounts:settings_buyer' %}"
                   class="btn btn-outline-primary w-50 shadow"
                   style="font-size:0.9rem">
                   戻る
@@ -1468,7 +1459,7 @@
               <tr>
                 <th scope="col" width="30%" class="table-primary">
                   代表者</th>
-                <td>{{ form.representitive.value }}</td></tr>
+                <td>{{ form.representative.value }}</td></tr>
               <tr>
                 <th scope="col" width="30%" class="table-primary">
                   〒</th>
@@ -1573,7 +1564,10 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
+
+  // ==========================================
   // 3秒後にメッセージを消す
+  // ==========================================
   setTimeout(function() {
     console.log('setTimeoutが認識されました');
 
@@ -1581,18 +1575,49 @@ document.addEventListener('DOMContentLoaded', function() {
     messages.forEach(function(message) {
       message.style.display = 'none';
     });
-  }, 3000); // 3000ミリ秒 = 3秒
+  }, 3000); // 20000ミリ秒 = 20秒
 
-  // Submitボタンを押下後「しばらくお待ちください。」を表示する
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        loadingEl.style.display = 'block';
-      }
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
     });
   }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+
 
   const userInput = document.getElementById('userInput');
   const modeChangeBtn = document.getElementById('modeChangeBtn');

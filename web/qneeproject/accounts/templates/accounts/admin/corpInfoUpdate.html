@@ -25,7 +25,7 @@
         <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_admin' %}">
           {% bs_icon 'house' color='cornflowerblue' size='1.2em' %}
           マイページトップ</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'accounts:infoEdit_admin' %}">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:settings_admin' %}">
           {% bs_icon 'gear' color='cornflowerblue' size='1.2em' %}
           設定メニュー</a></li>
         <li class="breadcrumb-item">
@@ -33,15 +33,6 @@
           会社情報の更新承認</li>
       </ol>
     </nav>
-
-    <div id="loading">
-      <div class="spinner-border text-primary"
-        style="width: 3rem; height: 3rem;"
-        role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <p class="mt-5">処理中です... しばらくお待ちください</p>
-    </div>
 
 
     {% if step_process == 1 %}
@@ -111,7 +102,7 @@
                       style="text-align:left; vertical-align:middle">
                       <b>　代表者</b></td>
                     <td colspan="1" style="text-align:center">
-                      {{ item.applyEntity.representitive }}</td>            
+                      {{ item.applyEntity.representative }}</td>            
                   </tr>
 
                   <tr>
@@ -142,7 +133,7 @@
                       style="text-align:left; vertical-align:middle">
                       <b>　代表者</b></td>
                     <td colspan="1" style="text-align:center">
-                      {{ item.representitive }}</td>
+                      {{ item.representative }}</td>
                   </tr>
                   <tr>
                     <td class="table-primary" colspan="1"
@@ -263,7 +254,7 @@
                       style="text-align:center; vertical-align:middle">
                       <b>代表者</b></td>
                     <td colspan="1" style="text-align:center">
-                      {{ item.applyEntity.representitive }}</td>            
+                      {{ item.applyEntity.representative }}</td>            
                   </tr>
 
                   <tr>
@@ -294,7 +285,7 @@
                       style="text-align:center; vertical-align:middle">
                       <b>代表者</b></td>
                     <td colspan="1" style="text-align:center">
-                      {{ item.representitive }}</td>
+                      {{ item.representative }}</td>
                   </tr>
                   <tr>
                     <td class="table-primary" colspan="1"
@@ -507,11 +498,11 @@
 
 document.addEventListener('DOMContentLoaded', function() {
 
-  console.log('スクリプトは認識しているようです。');
-
   console.log('setTimeoutが認識前');
 
+  // ==========================================
   // 3秒後にメッセージを消す
+  // ==========================================
   setTimeout(function() {
     console.log('setTimeoutが認識されました');
 
@@ -522,16 +513,46 @@ document.addEventListener('DOMContentLoaded', function() {
   }, 3000); // 3000ミリ秒 = 3秒
 
 
-  // Submitボタンを押下後「しばらくお待ちください。」を表示する
-  const postForm = document.getElementById('id_PostForm');
-  if (postForm) {
-    postForm.addEventListener('submit', function() {
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        loadingEl.style.display = 'block';
-      }
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
     });
   }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+
 
   var Radio1 = document.getElementById('radio1');
   var Radio2 = document.getElementById('radio2');

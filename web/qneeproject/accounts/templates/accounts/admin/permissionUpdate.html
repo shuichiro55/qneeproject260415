@@ -26,7 +26,7 @@
         <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_admin' %}">
           <i class="bi bi-house" style="font-size:1.2em; color:cornflowerblue;"></i>
           マイページトップ</a></li>
-        <li class="breadcrumb-item"><a href="{% url 'accounts:infoEdit_admin' %}">
+        <li class="breadcrumb-item"><a href="{% url 'accounts:settings_admin' %}">
           <i class="bi bi-gear" style="font-size:1.2em; color:text-secondary;"></i>
           設定メニュー</a></li>
         <li class="breadcrumb-item" aria-current="page">ユーザー権限編集</li>
@@ -177,7 +177,7 @@
 
  document.addEventListener('DOMContentLoaded', function() {
 
-  console.log('DOMContentLoaded 1 in permissionUpate_admin.html が認識されました');
+  console.log('DOMContentLoaded 1 in permissionUpate.html が認識されました');
 
   var CanApproveAll = document.getElementById("{{ form.canApproveAll.id_for_label }}");
   var value_CanApproveAll = "{{ editedUser.canApproveAll }}"; // DjangoからJSに値を渡す

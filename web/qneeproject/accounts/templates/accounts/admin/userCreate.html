@@ -15,7 +15,7 @@
         {% endfor %}
       </div>
     {% endif %}
-    
+
     <div class ="row justify-content-center">
       <div class="col-10">
         <div class="progress mt-3" style="height: 12px" >
@@ -54,7 +54,7 @@
             <div class="text-black-50 mb-0">あなたのメールアドレスに本登録のご案内いたします。</div>
           </div>
 
-          <form method="POST">
+          <form method="POST" class="js-submit-form">
             {% csrf_token %}
             {{ form.non_field_errors }}
 
@@ -83,5 +83,79 @@
 
   </div>
 </div>  
+
+{% endblock %}
+
+{% block extrajs %}
+
+<script>
+//「defer」は、HTMLの解析と並行してJavaScriptの読み込みを裏側で進め、
+// HTMLの読み込み（パース）がすべて完了してからスクリプトを実行します。
+//deferを指定しない場合、ブラウザはJavaScriptの読み込みと実行が終わるまで
+// HTMLの読み込みを一時停止
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  console.log('スクリプトは認識しているようです。');
+
+  console.log('setTimeoutが認識前');
+
+  // ==========================================
+  // 3秒後にメッセージを消す
+  // ==========================================
+  setTimeout(function() {
+    console.log('setTimeoutが認識されました');
+
+    var messages = document.querySelectorAll('.messages div');
+    messages.forEach(function(message) {
+      message.style.display = 'none';
+    });
+  }, 3000); // 3000ミリ秒 = 3秒
+
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+  
+});
+
+  
+</script>
 
 {% endblock %}

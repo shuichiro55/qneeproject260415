@@ -60,8 +60,9 @@ class ContactView_corp(generic.FormView):
         'subject': subject,
         'message': message,
       }
-      utils.sendEmail_common('contact/mail/customerMessage', 'customerMessage', [email], context)
-  
+      utils.sendEmail_common('contact/mail/messageReceiveToC', 'contact@qnee.net', [email], context)
+      #utils.sendEmail_common('contact/mail/messageReceiveToQ', 'contact@qnee.net', ['contact@qnee.net'], context)
+
       messages.add_message(request, messages.SUCCESS,
         'お問合せ内容をキユーニーに送信いたしました。')
       
@@ -104,6 +105,14 @@ class ContactView_buyer(generic.FormView):
       'subject': subject,
       'message': message,
     }
+
+    # ログインしている場合のみユーザーオブジェクトをコンテキストに追加
+    # 💡 クラスベースビュー内では `self.request` でリクエストオブジェクトにアクセスできます
+    if self.request.user.is_authenticated:
+        context['user'] = self.request.user
+    else:
+        context['user'] = None  # ゲストユーザーの場合はNone（テンプレート側で判定可能）
+
     utils.sendEmail_common('contact/mail/customerMessage', 'customerMessage', [email], context)
   
     messages.add_message(self.request, messages.SUCCESS,
@@ -149,6 +158,14 @@ class ContactView_seller(generic.FormView):
       'subject': subject,
       'message': message,
     }
+
+    # ログインしている場合のみユーザーオブジェクトをコンテキストに追加
+    # 💡 クラスベースビュー内では `self.request` でリクエストオブジェクトにアクセスできます
+    if self.request.user.is_authenticated:
+        context['user'] = self.request.user
+    else:
+        context['user'] = None  # ゲストユーザーの場合はNone（テンプレート側で判定可能）
+
     utils.sendEmail_common('contact/mail/customerMessage', 'customerMessage', [email], context)
   
     messages.add_message(self.request, messages.SUCCESS,
