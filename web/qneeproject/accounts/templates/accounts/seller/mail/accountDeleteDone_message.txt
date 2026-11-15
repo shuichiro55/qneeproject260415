@@ -1,4 +1,4 @@
-{{ approver.personname }} 様 ユーザー退会処理が完了しました。
+{{ approver.personname }} 様 退会処理が完了しました。
 
 またのご利用をお待ちしております。
 

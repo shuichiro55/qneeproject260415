@@ -8,6 +8,9 @@ from django.core.validators import FileExtensionValidator
 import os
 import datetime
 
+from django.core.validators import MaxValueValidator, MinValueValidator
+from decimal import Decimal
+
 usermodel = get_user_model()
   
 def user_directory_path(instance, filename):
@@ -72,11 +75,17 @@ class QpayTx(models.Model):
     related_name='buyUser_txs',
     on_delete=models.CASCADE)
 
-  buyUser_personname =models.CharField('ゲスト・ユーザー名', max_length=150, unique=False, null=True,)
+  buyUser_personname =models.CharField('パートナー・ユーザー名', max_length=150, unique=False, null=True,)
 
   created_at = models.DateTimeField(_('データ作成時点'), default=timezone.now)
   requested_at = models.DateTimeField(_('ご申請時点'), null=True)
-  requested_amount = models.DecimalField(_('ご申請金額（円）'), max_digits=8, decimal_places=0, null=False)
+  requested_amount = models.IntegerField(_('ご申請金額（円）'), 
+    null=True, blank=True,
+    validators=[
+      MinValueValidator(Decimal('0'), message='0円以上で入力してください。'),
+      MaxValueValidator(Decimal('1000000'), message='100万円以下にしてください。'),
+    ]
+  )
   exPayment_date = models.DateField(_('当初報酬日'), null=True)
 
 
@@ -90,7 +99,13 @@ class QpayTx(models.Model):
   
   #applied_at = models.DateTimeField(_('申請時点'), null=True, blank=True)
   approved_at = models.DateTimeField(_('承認時点'), null=True, blank=True)
-  approved_amount = models.DecimalField(_('承認金額（円）'), max_digits=8, decimal_places=0, null=True, blank=True)
+  approved_amount = models.IntegerField(_('承認金額（円）'),
+    null=True, blank=True,
+    validators=[
+      MinValueValidator(Decimal('0'), message='0円以上で入力してください。'),
+      MaxValueValidator(Decimal('1000000'), message='100万円以下にしてください。'),
+    ]
+  )
   #advancePayment_date = models.DateField(_('前払日'), null=True)
   # advanced_atがあるの不要
  
@@ -100,14 +115,26 @@ class QpayTx(models.Model):
 
   """ 前払い決済に係る項目 """
   advanced_at = models.DateTimeField(_('前払い時点'), null=True, blank=True)
-  advance_amount = models.DecimalField(_('前払い予定額'), max_digits=8, decimal_places=0, null=False, default=0)
+  advance_amount = models.IntegerField(_('前払い予定額'),
+    null=True, blank=True,
+    validators=[
+      MinValueValidator(0, message='0円以上で入力してください。'),
+      MaxValueValidator(1000000, message='100万円以下にしてください。'),
+    ]
+  )
   advance_fee =  models.DecimalField(_('前払い手数料'), max_digits=8, decimal_places=0, null=False, default=0)
 
   referral_fee =  models.DecimalField(_('ご報酬（紹介料）'), max_digits=8, decimal_places=0, null=False, default=0)
   transfer_fee = models.DecimalField(_('振込手数料'), max_digits=8, decimal_places=0, null=False, default=0)
   total_fee = models.DecimalField(_('合計手数料'), max_digits=8, decimal_places=0, null=False, default=0)
 
-  transfer_amount =  models.DecimalField(_('送金額'), max_digits=8, decimal_places=0, null=False, default=0)
+  transfer_amount =  models.IntegerField(_('送金額'),
+    null=True, blank=True,
+    validators=[
+      MinValueValidator(Decimal('0'), message='0円以上で入力してください。'),
+      MaxValueValidator(Decimal('1000000'), message='100万円以下にしてください。'),
+    ]
+  )
 
   # 最新の差戻情報へのリンク。
   # sendbackInfoからForeignkeyでの参照がある為、文字列で参照（循環回避）
@@ -147,6 +174,11 @@ class QpayTx(models.Model):
 
     super().save(*args, **kwargs)
     # この段階ではインスタンスIDが存在するので、user_directory_path関数でinstance.idが使える
+
+  class Meta:
+    verbose_name = '前払い取引'
+    verbose_name_plural = '前払い取引一覧'
+    ordering = ['-created_at']  # 新しい取引が常に上に来るようにする
 
   def __str__(self):
     return f'{self.buyEntity}-{self.sellEntity}'

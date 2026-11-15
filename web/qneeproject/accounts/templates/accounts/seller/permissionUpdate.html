@@ -43,109 +43,108 @@
       <div class="col-11 col-md-8 col-lg-6 col-xl-5">
 
         <form method="POST" action="{% url 'accounts:permissionSets_seller' %}"
-          class="form-group border border-top shadow-sm p-3 mb-5 bg-light rounded">
+          class="p-3 p-sm-4 mb-5 js-submit-form form-group border border-top bg-light rounded shadow-sm">
           {% csrf_token %}         
           {{ form.non_field_errors }}
-
-          <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
-            <tbody class="text-center">
-              <tr>
-                <th scope="col" width="33%" class="table-primary" style="text-align: left;">申請者</th>
-                <td style="text-align: right;">{{ editedUser.personname }}さん</td></tr>
-              <tr>
-                <th scope="col" width="33%" class="table-primary" style="text-align: left;">電話番号</th>
-                <td style="text-align: right;">{{ editedUser.tel_user }}</td></tr>
-              <tr>
-                <th scope="col" width="33%" class="table-primary" style="text-align: left;">所属部署</th>
-                <td style="text-align: right;">{{ editedUser.department }}</td></tr>
-              <tr>
-                <th scope="col" width="33%" class="table-primary" style="text-align: left;">役職</th>
-                <td style="text-align: right;">{{ editedUser.title }}</td></tr>
-            </tbody>
-          </table>
-
-          <!-- <hr> -->
-
-          <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
-            <tbody class="text-center">
-              <tr>
-                <th scope="col" width="33%" class="table-primary" style="text-align: left;">各種権限</th>
-                <td style="text-align: left;">
-                  <!-- 1つ目のスイッチ -->
-                  <div class="form-check form-switch ms-2 mb-2 d-inline-flex align-items-center">
-                    <input class="form-check-input" type="checkbox"
-                      id="{{form.canApproveAll.id_for_label}}"
-                      name="{{form.canApproveAll.name}}"
-                      value="True">
-                    <label class="form-check-label ms-3" for="{{form.canApproveAll.id_for_label}}">すべて</label>
-                  </div>
-                  <br> <!-- 縦並びにするための改行（または flex-column 等でも対応可） -->
-
-                  <!-- 2つ目のスイッチ -->
-                  <div class="form-check form-switch ms-2 mb-2 d-inline-flex align-items-center">
-                    <input class="form-check-input" type="checkbox"
-                      id="{{form.canApproveChg.id_for_label}}"
-                      name="{{form.canApproveChg.name}}"
-                      value="True">
-                    <label class="form-check-label ms-3" for="{{form.canApproveChg.id_for_label}}">各種変更</label>
-                  </div>
-                  <br>
-
-                  <!-- 3つ目のスイッチ -->
-                  <div class="form-check form-switch ms-2 d-inline-flex align-items-center">
-                    <input class="form-check-input" type="checkbox"
-                      id="{{form.canApproveQpay.id_for_label}}"
-                      name="{{form.canApproveQpay.name}}"
-                      value="True">
-                    <label class="form-check-label ms-3" for="{{form.canApproveQpay.id_for_label}}">Qneeペイ承認</label>
-                  </div>
-                </td>
-              </tr>
-              
-              <!--
-              <tr>
-                <th scope="col" width="33%" class="table-primary" style="text-align: left;">各種権限</th>
-                <td style="text-align: left;">
-                  <div class="form-check form-switch ms-2">
-                    <input class="form-check-input col-xs-3 col-lg-2" type="checkbox"
-                      id="{{form.canApproveAll.id_for_label}}"
-                      name="{{form.canApproveAll.name}}"
-                      value="True">
-                    <label class="form-check-label col-xs-6 col-lg-6 ms-3" for="{{form.canApproveAll.id_for_label}}">
-                      すべて</label>
-                  </div>
-
-                  <div class="form-check form-switch ms-2">
-                    <input class="form-check-input col-xs-3 col-lg-2" type="checkbox"
-                      id="{{form.canApproveChg.id_for_label}}"
-                      name="{{form.canApproveChg.name}}"
-                      value="True">
-                    <label class="form-check-label col-xs-6 col-lg-6 ms-3" for="{{form.canApproveChg.id_for_label}}">
-                      各種変更</label>
-                  </div>
       
-                  <div class="form-check form-switch ms-2">
-                    <input class="form-check-input col-xs-3 col-lg-2" type="checkbox"
-                      id="{{form.canApproveQpay.id_for_label}}"
-                      name="{{form.canApproveQpay.name}}"
-                      value="True">
-                    <label class="form-check-label col-xs-6 col-lg-6 ms-3" for="{{form.canApproveQpay.id_for_label}}">
-                      Qneeペイ承認</label>
-                  </div>                               
-                </td>
-              </tr>
-              -->
+<!-- ユーザー権限編集フォーム -->
+<div class="p-4 px-sm-5 bg-white rounded-3 shadow">
+  <!-- ユーザー基本情報 -->
+  <div class="table-responsive">
+    <table class="mb-0 table align-bottom" style="--bs-table-border-color: #a0acb7;">
+      <tbody>
+        <!-- 申請者 -->
+        <tr>
+          <th scope="row" style="width:30%"
+            class="pt-2 ps-0 pb-0 border-top-0 text-start fw-bold">
+            ユーザー</th>
+          <td class="pt-2 pe-0 pb-0 border-top-0 text-start">{{ editedUser.personname }}さん</td>
+        </tr>
+        <!-- 電話番号 -->
+        <tr>
+          <th scope="row" class="pt-2 pb-0 ps-0 fw-bold text-start">電話番号</th>
+          <td class="pt-2 pb-0 pe-0 text-start">{{ editedUser.tel_user }}</td>
+        </tr>
+        <!-- 所属部署 -->
+        <tr>
+          <th scope="row" class="pt-2 pb-0 ps-0 fw-bold text-start">所属部署</th>
+          <td class="pt-2 pb-0 pe-0 text-start">{{ editedUser.department }}</td>
+        </tr>
+        <!-- 役職 -->
+        <tr>
+          <th scope="row" class="pt-2 ps-0 pb-0 fw-bold text-start">役職</th>
+          <td class="pt-2 pe-0 pb-0 text-start">{{ editedUser.title }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 
-            </tbody>
-          </table>
-       
-          <div class="d-flex justify-content-center">
+  <!-- 権限設定セクション見出し -->
+  <div class="mt-4 mx-3 d-flex align-items-center">
+    <i class="bi bi-shield-lock me-2" style="font-size:1.2em; color:darkred;"></i>
+    <span class="fw-bold">各種権限</span>
+  </div>
+
+  <!-- 権限スイッチ一覧 -->
+  <div class="table-responsive mx-3">
+    <table class="table align-bottom mb-0" style="--bs-table-border-color: #a0acb7;">
+      <tbody>
+        <!-- 権限：すべて -->
+        <tr>
+          <th scope="row" style="width:45%" class="pt-2 pb-1 ps-0 fw-bold text-start">
+            <label class="form-check-label mb-0" for="{{ form.canApproveAll.id_for_label }}">すべて</label>
+          </th>
+          <td class="pt-2 pb-1 text-start">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox"
+                id="{{ form.canApproveAll.id_for_label }}"
+                name="{{ form.canApproveAll.name }}"
+                value="True">
+            </div>
+          </td>
+        </tr>
+
+        <!-- 権限：各種変更 -->
+        <tr>
+          <th scope="row" width="30%" class="pt-2 pb-1 ps-0 fw-bold text-start">
+            <label class="form-check-label mb-0" for="{{ form.canApproveChg.id_for_label }}">各種変更</label>
+          </th>
+          <td class="pt-2 pb-1 text-start">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox"
+                id="{{ form.canApproveChg.id_for_label }}"
+                name="{{ form.canApproveChg.name }}"
+                value="True">
+            </div>
+          </td>
+        </tr>
+
+        <!-- 権限：Qneeペイ承認 -->
+        <tr>
+          <th scope="row" width="30%" class="pt-2 pb-1 ps-0 fw-bold text-start">
+            <label class="form-check-label mb-0" for="{{ form.canApproveQpay.id_for_label }}">Qneeペイ承認</label>
+          </th>
+          <td class="pt-2 pb-1 text-start">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox"
+                id="{{ form.canApproveQpay.id_for_label }}"
+                name="{{ form.canApproveQpay.name }}"
+                value="True">
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+          <div class="mt-2 d-flex justify-content-center">
             {% if flag_scene != 'whenJoining' %}
-              <button type="submit" class="btn btn-primary w-100 shadow ms-1"
+              <button type="submit" class="btn btn-primary w-100 shadow"
                 name="next2", value="PermissionSet_{{editedUser.id}}" >
                 編集終わり</button>
             {% else %}
-              <button type="submit" class="btn btn-primary w-100 shadow ms-1"
+              <button type="submit" class="btn btn-primary w-100 shadow"
                 name="next2", value="PermissionSetWhenJoining_{{editedUser.id}}" >
                 編集終わり</button>
             {% endif %}
@@ -166,15 +165,7 @@
   }
 </style>
 
-{% endblock %}
-
-{% block extrajs %}
-
 <script>
-//「defer」は、HTMLの解析と並行してJavaScriptの読み込みを裏側で進め、
-// HTMLの読み込み（パース）がすべて完了してからスクリプトを実行します。
-//deferを指定しない場合、ブラウザはJavaScriptの読み込みと実行が終わるまで
-// HTMLの読み込みを一時停止
 
 document.addEventListener('DOMContentLoaded', function() {
 
@@ -216,6 +207,7 @@ document.addEventListener('DOMContentLoaded', function() {
   } else {
     CanApproveQpay.checked = false;
   }
+
 
   console.log('DOMContentLoaded 2 in permissionUpate_seller.html が認識されました');
 

@@ -337,9 +337,10 @@
         </tr>
         <!-- 住所 -->
         <tr>
-          <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-1">住所</th>
+          <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-1">
+            住所</th>
           <td class="border-bottom-0 pe-0 text-dark fw-medium py-1" style="font-size: 0.85rem;">
-            {{ form.address1.value }}　{{ form.address2.value }}　{{ form.address3.value }}
+            {{ form.address1.value }} {{ form.address2.value }} {{ form.address3.value }}
           </td>
         </tr>
       </tbody>
@@ -750,8 +751,8 @@
                 <tr>
                   <th scope="col" width="33%" class="table-primary"
                     style="vertical-align: middle">住所</th>
-                  <td style="font-size: 0.85rem">{{ form.address1.value }}　{{ form.address2.value }}<br>
-                    {{ form.address3.value }}</td></tr>
+                  <td style="font-size: 0.85rem">
+                    {{ form.address1.value }} {{ form.address2.value }} {{ form.address3.value }}</td></tr>
                 <tr>
                   <th scope="col" width="33%" class="table-primary">電話番号</th>
                   <td>{{ form.tel_entity.value }}</td></tr>

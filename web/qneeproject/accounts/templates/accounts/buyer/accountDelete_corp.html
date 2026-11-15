@@ -1,0 +1,569 @@
+{% extends "buyer/index/base_qconnect.html" %}
+
+{% load bootstrap_icons %}
+{% block content %}
+
+<div class="authentication-bg align-items-start">
+
+  <div class="container">
+
+    {% if messages %}
+      <div class="messages row justify-content-center mt-2 mx-2">
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }} py-1 rounded-1 my-0" role="alert">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
+      aria-label="breadcrumb" role="navigation">
+      <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
+        <li class="breadcrumb-item">
+          <a href="{% url 'accounts:mypage_buyer' %}">
+          <i class="bi bi-house" style="font-size:1.2em; color:cornflowerblue;"></i>
+          マイページトップ</a>
+        </li>
+        <li class="breadcrumb-item" aria-current="page">
+          <a href="{% url 'accounts:settings_buyer' %}">
+            <i class="bi bi-gear" style="font-size:1.2em; color:text-secondary;"></i>
+            設定メニュー</a></li>
+        <li class="breadcrumb-item" aria-current="page">
+          <i class="bi bi-person-x" style="font-size:1.5em; color:text-secondary;"></i>
+          <span class="ms-1"> 退会</span>
+        </li>
+      </ol>
+    </nav>
+
+    <div class="d-flex justify-content-center mt-4">
+      <i class="bi bi-person-x" style="font-size:2.2em; color:deeppink;"></i>
+      <h5 class="text-secondary ms-3 mt-1 my-0"><b>退会処理</b></h5>
+    </div>
+
+
+    {% if cnt_members == 1  %}
+
+      <div class="row justify-content-center mt-2 px-4">
+        <div class="col-md-10 col-lg-8 col-xl-6">
+
+          <form method="POST"
+            action="{% url 'accounts:accountDelete_buyer' %}"
+            class="js-submit-form form-group bg-light border border-top shadow-sm rounded-2 p-3 mb-0 ">
+            {% csrf_token %}
+
+            <div class="d-flex mt-2">
+              <span class="">{% bs_icon 'bookmark-star-fill' color='deeppink' size='1.7rem' %}</span>
+              <span class="ms-2" style="font-size:1.1rem">
+                <b>退会の理由</b></span>
+            </div>
+
+            <div class="mx-4">
+              {% if form_entity.entityReason_radio.errors %}
+                <span style="color:red;">
+                  {{ form_entity.entityReason_radio.errors.as_text }}</span>
+              {% endif %}
+
+              <!-- ラジオボタンのループ出力に修正 -->
+              <div class="">
+                {% for radio in form_entity.entityReason_radio %}
+                  <div class="form-check mt-2"> <!-- 縦並び用のラッパー -->
+                    {{ radio.tag }} <!-- <input type="radio"> が入ります -->
+                    <label for="{{ radio.id_for_label }}" class="form-check-label ms-1">
+                      {{ radio.choice_label }}
+                   </label>
+                  </div>
+                {% endfor %}
+              </div>
+               
+              <span id="id_addition_entityReasonComment" style="display:none;">
+                <input type="text" class='form-control mt-1'
+                  id="id_reason_comment" 
+                  name='{{form_entity.reason_comment.name}}'
+                  value='{{form_entity.reason_comment.value| default:""}}'
+                  placeholder="退会の理由を記載">
+              </span>
+              {% if form_entity.reason_comment.errors %}
+                <span style="color:red;">{{ form_entity.reason_comment.errors.as_text }}</span>
+              {% endif %}
+
+              <div class="mt-3 mb-2">
+                <label for="textarea" class="d-flex form-label">
+                  <span>{% bs_icon 'envelope-fill' color='deeppink' size='1.5rem' %}</span>
+                  <span class="ms-2" style="font-size:1.1rem;"><b>Qneeへのメッセージ</b>（任意）</span>
+                </label>
+                <textarea class="form-control"
+                  id="textarea" rows="2"
+                  name="{{form_entity.message.name}}">{{form_entity.message.value| default:''}}</textarea>
+                </div>
+
+              <hr class="mb-1">
+
+              <div class="d-flex gap-1">
+
+                <a href="{% url 'accounts:accountDelete_buyer' %}"
+                  class="btn btn-outline-primary w-50 shadow-sm">
+                  戻る</a>
+
+                <button type="submit"
+                  class="btn btn-primary w-50 shadow-sm"
+                  name="actionBtn"
+                  value="ToDeleteUser&Entity_{{loginUser.id}}">
+                  退会を確定</button>
+
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    {% else %}  <!-- 「cnt_members >= 2」のとき -->
+      
+      <form method="POST" action="{% url 'accounts:accountDelete_buyer' %}"
+        class="js-submit-form mb-0" id="id_MeOrOtherForm" >
+        {% csrf_token %}
+  
+        <div class="row justify-content-center mt-4 px-4">
+          <div class="btn-group btn-group-toggle col-md-10 col-lg-8 col-xl-6"
+            id="id_MeOrOther" data-toggle="buttons">
+
+            <label class="btn btn-outline-primary custom-toggle px-2" for="id_MeOrOther_A">
+              <input type="radio"
+                id="id_MeOrOther_A"
+                name="BtnAction"
+                value="ToCreateEntity_{{user.id}}"
+                autocomplete="off">
+              ユーザーの退会　　
+            </label>
+            <!-- autocompleteは過去の入力情報を自動的に補完する機能-->
+          
+            <label class="btn btn-outline-primary custom-toggle px-2" for="id_MeOrOther_B">
+              <input type="radio"
+                id="id_MeOrOther_B"
+                name="BtnAction"
+                value="ToAddToEntity"
+                autocomplete="off">
+              他メンバー登録抹消
+            </label> 
+          </div>
+
+        </div> <!-- end row -->
+      </form>
+
+
+      <!-- メンバーが複数いる場合のユーザー退会 -->
+      <span id="id_addition_user" style="display:none;">
+
+        {% if cnt_authorizedOthers <= 0 %}
+
+          <div class="row justify-content-center text-center mt-5">
+            <br><br>
+            退会する前に、他のメンバーが「すべての権限」を持つか、<br>
+            他のメンバーを登録抹消する必要がります。
+            <span class="mt-5">
+              {% bs_icon 'exclamation-circle' color='cornflowerblue' size='4rem' %}
+            </span>
+          </div>
+
+        {% else %}
+
+          <div class="row justify-content-center mt-1">
+            <div class="triangle triangle-bottom">
+            </div>
+          </div>
+
+          <div class="row justify-content-center mt-2 px-4">
+            <div class="col-md-10 col-lg-8 col-xl-6">
+
+              <form method="POST"
+                action="{% url 'accounts:accountDelete_buyer' %}"
+                class="js-submit-form form-group bg-light border border-top shadow-sm rounded-2 p-3 mb-0 ">
+                {% csrf_token %}
+
+                <div class="mx-4 mt-2">
+
+                  <div class="d-flex">
+                    <span class="">{% bs_icon 'bookmark-star-fill' color='deeppink' size='1.7rem' %}</span>
+                    <span class="ms-2" style="font-size:1.1rem">
+                      <b>退会の理由</b></span>
+                  </div>
+
+                  {% if form_user.userReason_radio.errors %}
+                    <span style="color:red;">
+                      {{ form_user.userReason_radio.errors.as_text }}</span>
+                  {% endif %}
+
+                  <!-- ラジオボタンのループ出力に修正 -->
+                  <div class="mt-2 ms-2">
+                    {% for radio in form_user.userReason_radio %}
+                      <div class="form-check mt-2"> <!-- 縦並び用のラッパー -->
+                        {{ radio.tag }} <!-- <input type="radio"> が入ります -->
+                        <label for="{{ radio.id_for_label }}" class="form-check-label ms-1">
+                          {{ radio.choice_label }}
+                       </label>
+                      </div>
+                    {% endfor %}
+                  </div>
+                
+               
+                  <span id="id_addition_userReasonComment" style="display:none;">
+                    <input type="text" class='form-control mt-1'
+                      id="id_reason_comment" 
+                      name='{{form_user.reason_comment.name}}'
+                      value='{{form_user.reason_comment.value| default:""}}'
+                      placeholder="退会の理由を記載">
+                  </span>
+                  {% if form_user.reason_comment.errors %}
+                    <span style="color:red;">{{ form_user.reason_comment.errors.as_text }}</span>
+                  {% endif %}
+
+                  <div class="mt-4 mb-2">
+                    <label for="textarea" class="d-flex form-label">
+                      <span>{% bs_icon 'envelope-fill' color='deeppink' size='1.5rem' %}</span>
+                      <span class="ms-2" style="font-size:1.1rem;">
+                        <b>Qneeへのメッセージ</b>（任意）</span>
+                    </label>
+                    <textarea class="form-control" id="textarea" rows="2"
+                      name="{{form_user.message.name}}">{{form_user.message.value| default:''}}</textarea>
+                  </div>
+
+                  <hr class="mb-1">
+
+                  <div class="d-flex gap-1">
+
+                    <a href="{% url 'accounts:accountDelete_buyer' %}"
+                      class="btn btn-outline-primary w-50 shadow-sm">
+                      戻る</a>
+
+                    <button type="submit"
+                      class="btn btn-primary w-50 shadow-sm"
+                      name="actionBtn"
+                      value="ToDeleteUser_{{loginUser.id}}">
+                      退会を確定</button>
+
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+        {% endif %}
+
+      </span>
+
+
+      <!-- メンバーが複数いる場合の他のメンバーの登録抹消 -->
+      <span id="id_addition_otherMembers" style="display:none;">
+
+        <div class="row justify-content-center mt-2 px-4">
+          <div class="col-md-10 col-lg-8 col-xl-6">
+
+            {% if loginUser.canApproveAll == True or loginUser.canApproveChg == True %}
+
+              <form method="POST" action="{% url 'accounts:accountDelete_buyer' %}"
+                class="js-submit-form form-group border border-top shadow bg-light rounded mt-3 pt-0 pb-3 px-3"
+                id="">
+                {% csrf_token %}         
+                {{ form.non_field_errors }}
+
+                {% for other in others %}
+
+                  {% if forloop.first %} <br>
+                  {% else %} <hr class="">
+                  {% endif %}
+
+                  <!-- 基本情報カード -->
+                  <div class="bg-white rounded-3 shadow py-4 mx-2 px-3 mb-2">
+                    <div class="table-responsive mx-3">
+                      <table class="table align-bottom mb-0" style="--bs-table-border-color: #a0acb7;">
+                        <tbody>
+                          <!-- 名前 -->
+                          <tr>
+                            <th scope="row" width="30%" class="border-top-0 ps-0 fw-bold text-start pt-2 pb-0">名前</th>
+                            <td class="border-top-0 pe-0 text-start pt-2 pb-0">{{ other.personname }}さん</td>
+                          </tr>
+                          <!-- 電話番号 -->
+                          <tr>
+                            <th scope="row" class="ps-0 fw-bold text-start pt-2 pb-0">電話番号</th>
+                            <td class="pe-0 text-start pt-2 pb-0">{{ other.tel_user }}</td>
+                          </tr>
+                          <!-- 所属部署 -->
+                          <tr>
+                            <th scope="row" class="ps-0 fw-bold text-start pt-2 pb-0">所属部署</th>
+                            <td class="pe-0 text-start pt-2 pb-0">{{ other.department }}</td>
+                          </tr>
+                          <!-- 役職 -->
+                          <tr>
+                            <th scope="row" class="ps-0 fw-bold text-start pt-2 pb-0">役職</th>
+                            <td class="pe-0 text-start pt-2 pb-0">{{ other.title }}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+
+                    <div class="mt-4 mx-3 d-flex align-items-center"> 
+                      <i class="bi bi-shield-lock me-2"></i>
+                      <span class="fw-bold">権限ステータス</span> 
+                    </div> 
+                    <div class="table-responsive mx-3">
+                      <table class="table align-bottom mb-0" style="--bs-table-border-color: #a0acb7;">
+                        <thead>
+                        </thead>
+                        <tbody>
+                          <!-- 権限：すべて -->
+                          <tr>
+                            <th scope="row" width="30%" class="ps-0 fw-bold text-start pt-2 pb-0">すべて</th>
+                            <td class="text-start pt-2 pb-0">
+                              {% if other.canApproveAll %}
+                                <span class="text-success fw-bold">権限あり</span>
+                              {% else %}
+                                <span class="text-muted">権限なし</span>
+                              {% endif %}
+                            </td>
+                          </tr>
+                          <!-- 権限：各種変更 -->
+                          <tr>
+                            <th scope="row" width="30%" class="ps-0 fw-bold text-start pt-2 pb-0">各種変更</th>
+                            <td class="text-start pt-2 pb-0">
+                              {% if other.canApproveChg %}
+                                <span class="text-success fw-bold">権限あり</span>
+                              {% else %}
+                                <span class="text-muted">権限なし</span>
+                              {% endif %}
+                            </td>
+                          </tr>
+                          <!-- 権限：Qneeペイ -->
+                          <tr>
+                            <th scope="row" width="30%"
+                              class="ps-0 fw-bold text-start pt-2 pb-0">Qneeペイ</th>
+                            <td class="text-start pt-2 pb-0">
+                              {% if other.canApproveQpay %}
+                                <span class="text-success fw-bold">権限あり</span>
+                              {% else %}
+                                <span class="text-muted">権限なし</span>
+                              {% endif %}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="d-flex justify-content-center mx-2 pb-3">
+
+                    <button type="submit" class="btn btn-primary flex-grow-1 px-0 shadow"
+                      name="actionBtn"
+                      value="ToDeleteUser_{{other.id}}">
+                      登録抹消</button>
+
+                  </div>
+
+                {% empty %}
+                  <div class="row justify-content-center text-center">
+                    <br><br>
+                      対象データがありません。
+                    <span class="mt-5">
+                      {% bs_icon 'info-circle' color='cornflowerblue' size='4rem' %}
+                    </span>
+                  </div>
+                {% endfor %}
+
+              </form>
+       
+            {% else %}
+              <div class="row justify-content-center text-center mt-4">
+                <br><br>
+                あなたは他メンバーの登録抹消する権限者ではありません。
+                <span class="mt-5">
+                  {% bs_icon 'exclamation-circle' color='cornflowerblue' size='4rem' %}
+                </span>
+              </div>
+            {% endif %}
+
+          </div>
+        </div>
+      </span>
+
+    {% endif %} <!-- メンバーが1人か複数か -->
+
+  </div>
+</div>
+
+// ★★ 250915 工事開始 //
+
+<style>
+  .active-underline {
+    text-decoration: underline !important; 
+    /* Bootstrapのスタイルを上書きするために!importantを使用する場合がある */
+  }
+</style>
+
+{% endblock %}
+
+
+{% block extrajs %}
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  console.log('DOMContentLoaded in accountDelete_corp.html が認識されました');
+
+  // ==========================================
+  // 3秒後にメッセージを消す
+  // ==========================================
+  setTimeout(function() {
+    console.log('setTimeoutが認識されました');
+
+    var messages = document.querySelectorAll('.messages div');
+    messages.forEach(function(message) {
+      message.style.display = 'none';
+    });
+  }, 3000); // 3000ミリ秒 = 3秒
+
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+
+
+  const entityReasonRadios = document.querySelectorAll(
+    'input[name="{{ form_entity.entityReason_radio.name }}"]');
+  
+  function toggleEntityReasonComment() {
+    // HTML側が id="id_addition_entityReasonComment" なので、それを取得
+    const entityReasonCommentSpan = document.getElementById("id_addition_entityReasonComment");
+
+    // 【重要】画面にフォームがない（membersCount != 1）場合は処理をスキップ
+    if (!entityReasonCommentSpan) { return; }
+
+    // 現在チェックされているラジオボタンを取得
+    const checkedRadio = document.querySelector(
+      'input[name="{{ form_entity.entityReason_radio.name }}"]:checked');
+    
+    // チェックされている、かつその値が 'other' の場合のみ表示
+    if (checkedRadio && checkedRadio.value === 'other') {
+      entityReasonCommentSpan.style.display = "block";
+    } else {
+      entityReasonCommentSpan.style.display = "none";
+    }
+  };
+
+  // 1. 各ラジオボタンに変更イベントを設定
+  entityReasonRadios.forEach(radio => {
+    radio.addEventListener('change', toggleEntityReasonComment);
+  });
+
+  // 2. 画面読み込み時の初期状態を反映
+  toggleEntityReasonComment();
+
+  var addition_user = document.getElementById('id_addition_user');
+  var addition_otherMembers = document.getElementById('id_addition_otherMembers');
+  var MeOrOther = document.getElementById('id_MeOrOther');
+  
+  // 親要素(MeOrOther)の中で、inputの切り替え（change）を監視する
+  MeOrOther.addEventListener('click', function(event) {
+    console.log('MeOrOther内でclickイベントが認識されました');
+
+    // 念のため関数が定義されているか確認して呼び出し
+    if (typeof hideAllDisplay === "function") {
+      hideAllDisplay();
+    }
+
+    if (id_MeOrOther_A.checked) {
+      //addition_UserOrEntity.style.display = "block";
+      addition_otherMembers.style.display = "none";
+      addition_user.style.display = "block"; 
+      addition_entity.style.display = "none";
+
+    } else if (id_MeOrOther_B.checked) {
+      console.log('id_MeOrOther_Bが選択されました（他メンバー登録抹消）');
+      // 必要に応じてB選択時の処理をここに記述
+      //document.getElementById('id_MeOrOtherForm').submit();
+
+      //addition_UserOrEntity.style.display = "none";
+      addition_otherMembers.style.display = "block";
+      addition_user.style.display = "none"; 
+      addition_entity.style.display = "none";
+    }
+  });
+
+
+  const userReasonRadios = document.querySelectorAll(
+    'input[name="{{ form_user.userReason_radio.name }}"]');
+  
+  function toggleUserReasonComment() {
+    // HTML側が id="id_addition_userReasonComment" なので、それを取得
+    const userReasonCommentSpan = document.getElementById("id_addition_userReasonComment");
+
+    // 【重要】画面にフォームがない（membersCount == 1）場合は処理をスキップ
+    if (!userReasonCommentSpan) { return; }
+
+    // 現在チェックされているラジオボタンを取得
+    const checkedRadio = document.querySelector(
+      'input[name="{{ form_user.userReason_radio.name }}"]:checked');
+    
+    // チェックされている、かつその値が 'other' の場合のみ表示
+    if (checkedRadio && checkedRadio.value === 'other') {
+      userReasonCommentSpan.style.display = "block";
+    } else {
+      userReasonCommentSpan.style.display = "none";
+    }
+  };
+
+
+    // 1. 各ラジオボタンに変更イベントを設定
+    if (userReasonRadios.length > 0) {
+        userReasonRadios.forEach(radio => {
+            radio.addEventListener('change', toggleUserReasonComment);
+        });
+    }
+
+    // 2. 画面読み込み時の初期状態を反映
+    toggleUserReasonComment();
+
+});
+
+
+
+
+</script>
+
+{% endblock %}

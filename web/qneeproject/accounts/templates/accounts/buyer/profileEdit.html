@@ -1443,71 +1443,94 @@
       <div class ="row justify-content-center px-4">
         <div class="col-md-9 col-lg-6">
 
-          <div class="d-flex justify-content-start mt-3">
-            <i class="bi bi-building-fill" style="font-size:1.5em; color:darkred;"></i>
-            <h6 class="text-secondary ms-2"><b>会社情報</b></h6>
-          </div>  
+<div class="mt-3 p-1 bg-danger-subtle rounded shadow">
+  <!-- 会社情報・お申込者情報カード -->
+  <div class="py-3 px-3 bg-white rounded">
 
-          <table class="table table-sm bg-white
-            table-bordered border-primary-subtle shadow-sm"
-            style="font-size:0.9rem">
-            <tbody class="text-center">
-              <tr>
-                <th scope="col" width="30%" class="table-primary">
-                  会社名</th>
-                <td>{{ form.entityname.value }}</td></tr>
-              <tr>
-                <th scope="col" width="30%" class="table-primary">
-                  代表者</th>
-                <td>{{ form.representative.value }}</td></tr>
-              <tr>
-                <th scope="col" width="30%" class="table-primary">
-                  〒</th>
-                <td>{{ form.zip_entity.value }}</td></tr>
-              <tr>
-                <th scope="col" width="30%" class="table-primary px-0">
-                  住所</th>
-                <td>
-                  {{ form.address1.value }}
-                  {{ form.address2.value }}<br>
-                  {{ form.address3.value }}
-                </td>
-              </tr>
+    <!-- 会社情報 見出し -->
+    <div class="mt-1 d-flex align-items-center">
+      <i class="bi bi-building me-2" style="font-size: 1.5em; color: darkred;"></i>
+      <span class="text-secondary"><b>会社情報</b></span>
+    </div>
 
-              <tr>
-                <th scope="col" width="30%" class="table-primary">電話番号</th>
-                <td>{{ form.tel_entity.value }}</td></tr>
-            </tbody>
-          </table>
-          <hr>
-          
-          <div class="d-flex justify-content-start mt-3">
-            <i class="bi bi-file-person-fill" style="font-size:1.5em; color:deeppink;"></i>
-            <h6 class="text-secondary ms-2"><b>お申込者の情報</b></h6>
-          </div>  
-          
-          <table class="table table-sm bg-white
-            table-bordered border-primary-subtle
-             shadow-sm table-responsive"
+    <!-- 会社情報テーブル -->
+    <div class="table-responsive mt-2 mx-3">
+      <table class="table align-middle mb-1" style="font-size: 0.9rem;">
+        <tbody>
+          <!-- 会社名 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" width="30%" class="border-top-0 ps-0 text-secondary fw-normal py-1">
+              会社名</th>
+            <td class="border-top-0 pe-0 text-dark fw-medium py-1">
+              {{ form.entityname.value }}</td>
+          </tr>
+          <!-- 代表者 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="ps-0 text-secondary fw-normal py-1">
+              代表者</th>
+            <td class="pe-0 text-dark fw-medium py-1">
+              {{ form.representative.value }}</td>
+          </tr>
+          <!-- 郵便番号 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="ps-0 text-secondary fw-normal py-1">
+              郵便番号</th>
+            <td class="pe-0 text-dark fw-medium py-1">
+              {{ form.zip_entity.value }}</td>
+          </tr>
+          <!-- 住所 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="ps-0 text-secondary fw-normal py-1">
+              住所</th>
+            <td class="pe-0 text-dark fw-medium py-1">
+              {{ form.address1.value }} {{ form.address2.value }} {{ form.address3.value }}
+            </td>
+          </tr>
+          <!-- 電話番号 -->
+          <tr>
+            <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal py-1">電話番号</th>
+            <td class="border-bottom-0 pe-0 text-dark fw-medium py-1">{{ form.tel_entity.value }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-            style="font-size:0.9rem">
-            <tbody class="text-center">
-              <tr>
-                <th scope="col" width="30%" class="table-primary">お名前</th>
-                <td>{{ form.lastname.value }}　{{ form.firstname.value }}</td></tr>
-              <tr>
-                <th scope="col" width="30%" class="table-primary">電話番号</th>
-                <td>{{ form.tel_user.value }}</td></tr>
-              <tr>
-                <th scope="col" width="30%" class="table-primary">部署</th>
-                <td>{{ form.department.value }}</td></tr>
-              <tr>
-                <th scope="col" width="30%" class="table-primary">役職</th>
+    <!-- お申込者の情報 見出し -->
+    <div class="mt-3 d-flex align-items-center">
+      <i class="bi bi-person me-2" style="font-size: 1.5em; color: darkred;"></i>
+      <span class="text-secondary"><b>お申込者の情報</b></span>
+    </div>
 
-                <td>{{ form.title.value }}</td></tr>
-            </tbody>
-          </table>
+    <!-- お申込者情報テーブル -->
+    <div class="table-responsive mt-2 mx-3">
+      <table class="table align-middle mb-0" style="font-size: 0.9rem;">
+        <tbody>
+          <!-- お名前 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" width="30%" class="py-1 ps-0 text-secondary fw-normal">お名前</th>
+            <td class="py-1 pe-0 text-dark fw-medium">{{ form.lastname.value }} {{ form.firstname.value }}</td>
+          </tr>
+          <!-- 電話番号 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="py-1 ps-0 text-secondary fw-normal">電話番号</th>
+            <td class="py-1 pe-0 text-dark fw-medium">{{ form.tel_user.value }}</td>
+          </tr>
+          <!-- 部署 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="py-1 ps-0 text-secondary fw-normal">部署</th>
+            <td class="py-1 pe-0 text-dark fw-medium">{{ form.department.value }}</td>
+          </tr>
+          <!-- 役職 -->
+          <tr>
+            <th scope="row" class="py-1 ps-0 border-bottom-0 text-secondary fw-normal">役職</th>
+            <td class="py-1 pe-0 border-bottom-0 text-dark fw-medium">{{ form.title.value }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
+  </div>
+</div>
           <hr>
 
           <form method="POST" id="id_PostForm">

@@ -6,6 +6,7 @@ import datetime
 from .models import QpayTx
 from django.contrib.auth import get_user_model
 from django.utils.translation import gettext_lazy as _
+from django.utils import timezone
 
 import unicodedata, re
 
@@ -62,35 +63,62 @@ class TxCreateForm(forms.ModelForm):
       'exPayment_date',
       #'sellUser_email',
     )
-#    widgets = {
-#      'exPayment_date': forms.SelectDateWidget
-#    }
-#    widgets= {'sellUser_personname':forms.HiddenInput(), 'sellEntityname':forms.HiddenInput()}
+    widgets = {
+      'requested_amount': forms.NumberInput(attrs={
+        'step': '1',
+        'min': '1',
+        'max': '1000000',
+      }),
+      'exPayment_date': forms.DateInput(attrs={
+        'type': 'date',
+      }),
+    }
     
   def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs['class'] = 'form-control form-control-sm'
-            field.widget.attrs['placeholder'] = field.label        
+    super().__init__(*args, **kwargs)
+    
+    # 明日以降の日付のみカレンダーで選択可能にする
+    tomorrow = timezone.localdate() + datetime.timedelta(days=1)
+    self.fields['exPayment_date'].widget.attrs['min'] = tomorrow.isoformat()
+
+    # 入力欄の見た目とプレースホルダーを一括設定
+    placeholders = {
+      'sellEntityname': '例: 株式会社〇〇',
+      'sellUser_personname': '例: 山田 太郎',
+      'buyEntityname': '例: パートナー株式会社',
+      'requested_amount': '例: 500000（100万円まで）',
+    }
+
+    for name, field in self.fields.items():
+      # 先に基本のclassを設定する
+      field.widget.attrs['class'] = 'form-control form-control-sm'
+        
+      # エラーがある場合は赤枠用のclassを追加する
+      if self.errors.get(name):
+        field.widget.attrs['class'] += ' is-invalid'
+            
+      # プレースホルダーを設定する
+      if name in placeholders:
+        field.widget.attrs['placeholder'] = placeholders[name]
 
 
   def clean_requested_amount(self):
       requested_amount = self.cleaned_data.get('requested_amount')
-      print(f'self.cleaned_data[entityname]={requested_amount} (in TxCreateForm)')
       if requested_amount is None:
-        raise forms.ValidationError("申請金額をご入力ください.")
+        raise forms.ValidationError("申請金額をご入力ください。")
+      if requested_amount <= 0:
+        raise forms.ValidationError("1円以上で入力してください。")
+      if requested_amount > 1000000:
+        raise forms.ValidationError("100万円以下で入力してください。")
       return requested_amount
   
   def clean_exPayment_date(self):
-      exPayment_date = self.cleaned_data.get('exPayment_date')
-      print(f'self.cleaned_data[exPayment_date]={exPayment_date} (in TxCreateForm)')
-      print(f'datetime.date.today()={datetime.date.today()}')
-      
-      if exPayment_date is None:
-        raise forms.ValidationError('「当初報酬日」にもともとの報酬の支払日を入力してください.')
-      if exPayment_date <= datetime.date.today():
-        raise forms.ValidationError("入力された「当初報酬日」が本日以前になっています.")
-      return exPayment_date
+    exPayment_date = self.cleaned_data.get('exPayment_date')
+    if exPayment_date is None:
+      raise forms.ValidationError('「当初報酬日」にもともとの報酬の支払日を入力してください。')
+    if exPayment_date <= timezone.localdate():
+      raise forms.ValidationError("入力された「当初報酬日」が本日以前になっています。明日以降でご指定ください。")
+    return exPayment_date
 
 
 class TxReapplyForm(forms.ModelForm):

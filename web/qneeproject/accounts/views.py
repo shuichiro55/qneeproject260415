@@ -52,6 +52,8 @@ from django.db.models import Q
 import unicodedata, re
 import json
 
+from django.db import transaction
+
 from django.core.paginator import Paginator
 
 # 以下は2025/02/14時点で参照されていない
@@ -2665,184 +2667,199 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
   """ ② ユーザーの各種設定から対応するとき（flag_frWhere==2） """
 
   model = CustomUser
+  template_name = 'accounts/buyer/accountDelete.html' # TemplateViewの標準的な指定方法
+  login_url = '/accounts/login_buyer/'  # LoginRequiredMixinで弾かれたとの遷移画面
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
     loginUser = UserModel.objects.get(email=self.request.user)
+    members = UserModel.objects.filter(entity=loginUser.entity)
+    cnt_members = members.count()
 
-    try: # applyUser_idの指定がある場合
+    print(f'pass-0 def get in AccountDeleteView_buyer')
 
-      applyUser_id = self.kwargs.get('applyUser_id')
-      applyUser = UserModel.objects.get(pk=applyUser_id)
-      print(f'applyUser={applyUser} in AccountDeleteView_buyer')
-      self.request.session['flag_frWhere'] = 1
-      context = {
-        'loginUser': loginUser,
-        'applyUser': applyUser,
-      }
-      return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)
-    
-    except: # mypage経由で来る場合（applyUser_idの指定がない場合）
+    others = UserModel.objects.filter(~Q(pk=loginUser.pk), entity=loginUser.entity)
+    cnt_authorizedOthers = UserModel.objects.filter(
+      ~Q(pk=loginUser.pk), entity=loginUser.entity, canApproveAll=True).count()
 
-      self.request.session['flag_frWhere'] = 2
-      # マイページから行く各種設定から処理する場合
+    print(f'こことおるでしょ！ cnt_authorizedOthers={cnt_authorizedOthers}')
 
-      applyUsers = UserModel.objects.filter(
-        Q(entity=loginUser.entity) & Q(status=3)
-        ).order_by('-created_at')
-      
-      # 確認用
-      cnt_applyUsers =UserModel.objects.filter(
-        Q(entity=loginUser.entity) & Q(status=3)
-        ).count()
-      print(f'cnt_applyUsers={cnt_applyUsers} in AccountDelete_buyer')
-
-      context = {
-        'loginUser': loginUser,
-        'applyUsers': applyUsers,
-        'form': ReasonCommentForm()
-      }
-      return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)
+    context = {
+      'loginUser': loginUser,
+      'others': others,
+      'cnt_members': cnt_members,
+      'cnt_authorizedOthers': cnt_authorizedOthers,
+      'form_entity': AccountDeleteForm_entity(), # form_entityはエンティティ削除が伴う退会
+      'form_user': AccountDeleteForm_user(), # form_userはユーザーのみ退会（エンティティは残る）
+    }
+    return TemplateResponse(request, 'accounts/buyer/accountDelete_corp.html', context)
 
 
   def post(self, request, **kwargs):
 
-    next = self.request.POST.get('next', '')
-    
-    if next.find('ToApproveUser') >= 0:
-      print(f'pass1 if ToApproveUser in AccountDeleteView_buyer')
+    btnAction = self.request.POST.get('actionBtn', '')
+    print(f'pass0 btnAction={btnAction} if ToDeleteUser in AccountDeleteView_buyer')    
 
-      loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.get(pk=next.split('_')[1])
-      #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
+    if 'ToDeleteUser&Entity' in btnAction:
 
-      if applyUser.status == 1 or applyUser.status == -3:
+      """ ユーザーとエンティティの双方を削除する場合 """
+      """ ① 個人登録している場合（from accountDelete_indiv.html） """
+      """ ② 法人登録でメンバーが一人の場合（from accountDelete_corp.html） """
 
-        applyUser.status = 3
-        applyUser.status_char = '承認済み'
+      print(f'pass1 after if ToDeleteUser&Entity in btnAction in AccountDeleteView_buyer')
 
-        applyUser.is_active = True #ここでログインできるようになる
-        applyUser.joined_at = timezone.now()
+      form_entity = AccountDeleteForm_entity(self.request.POST)
+      loginUser = self.request.user
 
-        applyUser.save()
+      if form_entity.is_valid():
 
-        # ここからは申請者に参加が認められたことを伝えるメール送信
-        utils.sendEmail_common('accounts/buyer/mail/accountDeleteReplyYes', '', [applyUser.email])
-
-        messages.add_message(self.request,
-          messages.SUCCESS, "あなたの承認で新しいユーザーが加わりました。") 
-
-
-        # メールからアプリに入る場合、対象データだけの処理結果を表示
-        if self.request.session.get('flag_frWhere') == 1:
-
-          context = {
-            'loginUser': loginUser,
-            'applyUser': applyUser,
-          }
-          return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)
-
-        # mypageから処理する場合は、全ユーザーの状況を表示する
-        if self.request.session.get('flag_frWhere') == 2:
-
-          applyUsers =UserModel.objects.filter(
-            Q(entity=loginUser.entity)
-            & (Q(status=1) | Q(status=-3))).order_by('-created_at')
-          # 申請中＋否認済みのものが対象
-
-          context = {
-            'loginUser': loginUser,
-            'applyUsers': applyUsers, }
-          return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)
+        selectedValue = form_entity.cleaned_data.get('entityReason_radio')
+        if selectedValue == 'other':
+          print(f'pass2 after if form.is_valid==True in AccountDeleteView_buyer')
+          reason = form_entity.cleaned_data['reason_comment']
+        else:
+          reason = dict(form_entity.fields['entityReason_radio'].choices).get(selectedValue)
+        print(f'reason={reason} in AccountDeleteView_buyer')
         
+        message = form_entity.cleaned_data['message']
+        print(f'message={message} in AccountDeleteView_buyer')
 
-      else: # ここは通らないはず
-
-        messages.add_message(self.request,
-          messages.WARNING, "システムエラー（想定外の処理となっています）。") 
-        
-        loginUser = UserModel.objects.get(email=self.request.user)
-
-        # メールからアプリに入る場合、対象データだけの処理結果を表示
-        if self.request.session.get('flag_frWhere') == 1:
-          context = {
-            'loginUser': loginUser,
-            'applyUser': applyUser, }     
-          return TemplateResponse(
-            request, 'accounts/buyer/accountDelete.html', context)
-
-        # mypageから処理する場合は、全ユーザーの状況を表示する
-        if self.request.session.get('flag_frWhere') == 2:
-
-          applyUsers =UserModel.objects.filter(
-            Q(entity=loginUser.entity)
-            & (Q(status=1) | Q(status=-3))).order_by('-created_at')
-          # 申請中＋否認済みのものが対象
-
-          context = {
-            'loginUser': loginUser,
-            'applyUsers': applyUsers,
-          }
-          return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)
-
-
-    if next.find('ToRefuseUser') >= 0:
-      print(f'pass2 if ToRefuseUser in AccountDeleteView_buyer')
-
-      form_ReasonComment = ReasonCommentForm(self.request.POST)
-      loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.get(pk=next.split('_')[1])
-      #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
-
-      #applyUser.status = -3
-      #applyUser.status_char = "否認済み"
-      #applyUser.save()
-
-      # 初期値として空の辞書またはデフォルト値を設定
-      context = {'message': ''} 
-
-      if form_ReasonComment.is_valid():
-        cleaned_data = form_ReasonComment.cleaned_data  # date ではなく data に修正
-
-        check = cleaned_data['reason_check']
-        if check == True:
-          print('pass1 after if check == checked')
-          comment = cleaned_data['reason_comment']
-          context = { 'comment': comment }
       else:
         # 入力値にエラーがあった場合の処理（必要に応じて）
-        print(form_ReasonComment.errors)
-
-      # 否認されたことを通知する
-      utils.sendEmail_common('accounts/buyer/mail/accountDeleteReplyNo', '', [applyUser.email], context)
-      
-      """ データを削除する """
-      """ ★★ 20261018 参加の否認・退会については別途データを保存する（要開発） """
-      applyUser.delete()
-
-      # メールからアプリに入る場合、対象データだけの処理結果を表示
-      if self.request.session.get('flag_frWhere') == 1:
-        print(f'pass2-1 if ToRefuseUser & flag_frWhere==1, applyUser.in accountDelete_buyer')
-        context = {
-          'loginUser': loginUser,
-        }     
-        return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)
+        print(form_entity.errors)
+        if loginUser.type2 == 1:
+          return TemplateResponse(request,
+            'accounts/buyer/accountDelete_indiv.html', {'form_entity': form_entity})
+        else:
+          return TemplateResponse(request,
+            'accounts/buyer/accountDelete_corp.html', {'form_entity': form_entity})
 
 
-      # mypageから処理する場合は、全ユーザーの状況を表示する
-      if self.request.session.get('flag_frWhere') == 2:
-        loginUser = UserModel.objects.get(email=self.request.user)
+      """ 法人のメンバーが一人であることを確認（そのはずだが念のため） """
+      if UserModel.objects.filter(entity=loginUser.entity).count() == 1:
 
-        applyUsers =UserModel.objects.filter(
-          Q(entity=loginUser.entity)
-          & (Q(status=1) | Q(status=-3))).order_by('-created_at')
+      # 削除処理後の処理者へのメール・メッセージ用に退避
+        targetPersonname = loginUser.personname
+        email = loginUser.email
+        entity = loginUser.entity
+        targetEntityname = entity.entityname
 
-        context = {
-          'loginUser': loginUser,
-          'applyUsers': applyUsers,
-        }
-        return TemplateResponse(request, 'accounts/buyer/accountDelete.html', context)    
+        # トランザクション開始（DB操作の整合性を保証）
+        with transaction.atomic():
+
+          # ユーザー・エンティティを削除前に履歴をとる
+          AccountHistory.objects.create(
+            type1=loginUser.type1, type2=loginUser.type2, event_type='退会',
+            email_backup=loginUser.email, 
+            personname_backup=loginUser.personname,
+            entityname_backup=loginUser.entity.entityname,
+            operator_type1=2, # 処理者がゲストを示す
+            operator_backup=loginUser.personname + "/" + loginUser.email,
+            reason=reason, message=message)
+              
+          entity.delete()
+          # entity(LegalEntityへのForeignKey)を削除
+          # entityの定義は「on_delete=CASCADE」であり、entity削除でloginUserも削除
+
+          context = {
+            'target': 'user&entity', 
+            'targetUsername': targetPersonname,
+            'targetEntityname': targetEntityname,
+            'reason': reason,
+            'message': message }
+          
+        transaction.on_commit(
+          lambda: utils.sendEmail_common('accounts/buyer/mail/accountDeleteDone', '', [email], context)
+          # entity&loginUser削除前にメールを送付
+        )
+
+        messages.add_message(request, messages.SUCCESS,
+          "退会処理が完了しました。またのご利用をお待ちしております。") 
+
+        return HttpResponseRedirect(reverse_lazy('accounts:login_buyer',))
+
+      else:
+        messages.add_message(request, messages.ERROR,
+          "他メンバーが存在します。パートナーの退会の前に他メンバーの登録抹消をお願いします。")
+        return TemplateResponse(request,
+          'accounts/buyer/accountDelete_corp.html', {'form_entity': form_entity})
+
     
+    if 'ToDeleteUser' in btnAction:
+
+      """ エンティティは削除せず、ユーザーだけ削除する場合（from accountDelete_corp.html） """
+      """ ① 法人登録でログインユーザーのみ退会する場合（targetUser=loginUser） """
+      """ ② 法人登録で他メンバーを抹消する場合（targetUser≠loginUser） """
+
+      print(f'pass0 if ToDeleteEntity in AccountDeleteView_buyer')
+      form_user = AccountDeleteForm_user(self.request.POST)
+
+      loginUser = self.request.user
+      targetUser_id = btnAction.split('_')[1]      
+      targetUser = UserModel.objects.get(pk=targetUser_id)
+
+      # ユーザー退会により権限者が不在とならないようにする
+      if UserModel.objects.filter(
+        ~Q(pk=loginUser.pk), entity=targetUser.entity, canApproveAll=True).exists() == False:
+        messages.add_message(self.request, messages.ERROR,
+          "退会前に、他のユーザーに「すべての権限」を付与してください。") 
+        return TemplateResponse(self.request,
+          'accounts/buyer/accountDelete_corp.html', {'form_user': form_user})
+
+
+      if form_user.is_valid():
+
+        selectedValue = form_user.cleaned_data.get('userReason_radio')
+        if selectedValue == 'other':
+          print(f'pass2 after if form.is_valid==True in AccountDeleteView_buyer')
+          reason = form_user.cleaned_data['reason_comment']
+        else:
+          reason = dict(form_user.fields['entityReason_radio'].choices).get(selectedValue)
+        print(f'reason={reason} in AccountDeleteView_buyer')
+        
+        message = form_user.cleaned_data['message']
+
+      else:
+        # 入力値にエラーがあった場合の処理（必要に応じて）
+        print(form_user.errors)
+        return TemplateResponse(self.request,
+          'accounts/buyer/accountDelete_entity.html', {'form_user': form_user})
+
+
+      # 削除処理後の処理者へのメール・メッセージ用に退避
+      targetPersonname = targetUser.personname
+      email = loginUser.email
+
+      # トランザクション開始（DB操作の整合性を保証）
+      with transaction.atomic():
+
+        # ユーザー・アカウント削除前に履歴をとる
+        AccountHistory.objects.create(
+          type1=targetUser.type1, type2=targetUser.type2, event_type='退会',
+          email_backup=targetUser.email, 
+          personname_backup=targetUser.personname,
+          entityname_backup=targetUser.entity.entityname,
+          operator_type1=2, # 処理者がゲストを示す
+          operator_backup=loginUser.personname + "/" + loginUser.email,
+          reason=reason, message=message)
+      
+        targetUser.delete()
+
+        # 登録抹消したことを処理者に伝える
+        context = {
+          'target':'user',
+          'targetPersonname':targetPersonname,
+          'reason':reason,
+          'message':message }
+
+        transaction.on_commit(
+          utils.sendEmail_common('accounts/buyer/mail/accountDeleteDone', '', [email], context)
+        )
+
+      messages.add_message(self.request, messages.SUCCESS,
+        targetPersonname + "さんの退会処理が完了しました。")
+      return HttpResponseRedirect(reverse_lazy('accounts:login_buyer',))
+
     print(f'pass2 本当はここは通らないんだけど！ in AccountDeleteView_buyer')
 
 
@@ -2850,7 +2867,7 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
 
   """ ユーザーが退会をするためのビュー """
   """ ビューの呼ばれる方は２種類 """
-  """ ① ユーザーが受領するメール内のリンクから対応するとき（flag_frWhere==1） """
+  """ 未対応 ① ユーザーが受領するメール内のリンクから対応するとき（flag_frWhere==1） """
   """ ② ユーザーの各種設定から対応するとき（flag_frWhere==2） """
 
   model = CustomUser
@@ -2895,7 +2912,7 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
 
   def post(self, request, **kwargs):
 
-    btnAction = self.request.POST.get('btnAction', '')
+    btnAction = self.request.POST.get('actionBtn', '')
     print(f'pass0 btnAction={btnAction} if ToDeleteUser in AccountDeleteView_seller')    
 
     if 'ToDeleteUser&Entity' in btnAction:
@@ -2931,38 +2948,71 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
         else:
           return TemplateResponse(request,
             'accounts/seller/accountDelete_corp.html', {'form_entity': form_entity})
- 
-      entity = UserModel.objects.filter(entity=loginUser.entity)
-      if loginUser.type2 == 1: entity.delete()     
-      if loginUser.type2 == 2:
-        if UserModel.objects.filter(entity=loginUser.entity).count() == 1:
-          """ 法人のメンバーが一人であることを確認（そのはずだが念のため） """
+
+      # 削除処理後の処理者へのメール・メッセージ用に退避
+      targetPersonname = loginUser.personname
+      email = loginUser.email
+      entity = loginUser.entity
+      targetEntityname = entity.entityname
+
+      # トランザクション開始（DB操作の整合性を保証）
+      with transaction.atomic():
+
+        if loginUser.type2 == 1:
+
+          # ユーザー・エンティティを削除前に履歴をとる
+          AccountHistory.objects.create(
+            type1=loginUser.type1, type2=loginUser.type2, event_type='退会',
+            email_backup=loginUser.email, 
+            personname_backup=loginUser.personname,
+            entityname_backup=loginUser.entity.entityname,
+            operator_type1=2, # 処理者がゲストを示す
+            operator_backup=loginUser.personname + "/" + loginUser.email,
+            reason=reason, message=message)
+      
           entity.delete()
+          # entity(LegalEntityへのForeignKey)を削除
+          # entityの定義は「on_delete=CASCADE」であり、entity削除でloginUserも削除
+
+        if loginUser.type2 == 2:
+
+          """ 法人のメンバーが一人であることを確認（そのはずだが念のため） """
+          if UserModel.objects.filter(entity=loginUser.entity).count() == 1:
+
+            # ユーザー・エンティティを削除前に履歴をとる
+            AccountHistory.objects.create(
+              type1=loginUser.type1, type2=loginUser.type2, event_type='退会',
+              email_backup=loginUser.email, 
+              personname_backup=loginUser.personname,
+              entityname_backup=loginUser.entity.entityname,
+              operator_type1=2, # 処理者がゲストを示す
+              operator_backup=loginUser.personname + "/" + loginUser.email,
+              reason=reason, message=message)
+
+            entity.delete()
+            # entity(LegalEntityへのForeignKey)を削除
+            # entityの定義は「on_delete=CASCADE」であり、entity削除でloginUserも削除
+
         else:
           messages.add_message(request, messages.ERROR,
             "他メンバーが存在します。パートナーの退会の前に他メンバーの登録抹消をお願いします。")
           return TemplateResponse(request,
             'accounts/seller/accountDelete_corp.html', {'form_entity': form_entity})
 
+        # 登録抹消したことを処理者に伝える
+        context = {
+          'target':'user&entity',
+          'targetEntityname': targetEntityname, 
+          'targetPersonname': targetPersonname,
+          'reason': reason,
+          'message':message }
 
-      # ユーザー・エンティティを削除前に履歴をとる
-      acchist = AccountHistory.objects.create(
-        type1=loginUser.type1, type2=loginUser.type2, event_type='退会',
-        email_backup=loginUser.email, 
-        personname_backup=loginUser.personname,
-        entityname_backup=loginUser.entity.entityname,
-        operator_type1=2, # 処理者がゲストを示す
-        operator_backup=loginUser.personname + "/" + loginUser.email,
-        reason=reason, message=message)
-      acchist.save()
-
-      loginUser.delete()
-
-      context = { 'loginUser':loginUser, 'reason':reason, 'message':message }
-      utils.sendEmail_common('accounts/seller/mail/entityDeleteDone', '', [loginUser.email], context)
+      transaction.on_commit(
+        utils.sendEmail_common('accounts/seller/mail/accountDeleteDone', '', [email], context)
+      )
 
       messages.add_message(request, messages.SUCCESS,
-        "退会処理が完了しました。またのご利用を待ちしております。") 
+        "退会処理が完了しました。またのご利用をお待ちしております。") 
 
       return HttpResponseRedirect(reverse_lazy('accounts:login_seller',))
 
@@ -3007,32 +3057,43 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
         return TemplateResponse(request,
           'accounts/seller/accountDelete_entity.html', {'form_user': form_user})
 
-      # 登録抹消したことを処理者に伝える
-      context = { 'loginUser':loginUser, 'targetUser':targetUser, 'reason':reason, 'message':message }
-      utils.sendEmail_common('accounts/seller/mail/userDeleteDone', '', [loginUser.email], context)
-      targetUserName = targetUser.personname
 
+      # 削除処理後の処理者へのメール・メッセージ用に退避
+      targetPersonname = targetUser.personname
+      email = loginUser.email
 
-      # ユーザー・アカウント削除前に履歴をとる
-      acchist = AccountHistory.objects.create(
-        type1=targetUser.type1, type2=targetUser.type2, event_type='退会',
-        email_backup=targetUser.email, 
-        personname_backup=targetUser.personname,
-        entityname_backup=targetUser.entity.entityname,
-        operator_type1=2, # 処理者がゲストを示す
-        operator_backup=loginUser.personname + "/" + loginUser.email,
-        reason=reason, message=message)
-      acchist.save()
+      # トランザクション開始（DB操作の整合性を保証）
+      with transaction.atomic():
 
-      targetUser.delete()
+        # ユーザー・アカウント削除前に履歴をとる
+        AccountHistory.objects.create(
+          type1=targetUser.type1, type2=targetUser.type2, event_type='退会',
+          email_backup=targetUser.email, 
+          personname_backup=targetUser.personname,
+          entityname_backup=targetUser.entity.entityname,
+          operator_type1=2, # 処理者がゲストを示す
+          operator_backup=loginUser.personname + "/" + loginUser.email,
+          reason=reason, message=message)
+
+        targetUser.delete()
+
+        # 登録抹消したことを処理者に伝える
+        context = {
+          'target':'user',
+          'targetPersonname':targetPersonname,
+          'reason': reason,
+          'message': message }
+      
+      transaction.on_commit(
+        utils.sendEmail_common('accounts/seller/mail/accountDeleteDone', '', [email], context)
+      )
 
       messages.add_message(request, messages.SUCCESS,
-        targetUserName + "さんの退会処理が完了しました。") 
+        targetPersonname + "さんの退会処理が完了しました。") 
 
       return HttpResponseRedirect(reverse_lazy('accounts:login_seller',))
-
     
-    print(f'pass2 本当はここは通らないんだけど！ in AccountDeleteView_seller')
+    print(f'pass どのボタンアクションにも該当せず！ in AccountDeleteView_seller')
 
 
 

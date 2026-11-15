@@ -67,30 +67,27 @@
 
     {% if flag_step == 1 %}
 
-      <div class="d-flex justify-content-center mt-5">
+      <div class="d-flex justify-content-center mt-4 mt-md-5">
         <span class="">{% bs_icon 'pencil-square' color='deeppink' size='1.8em' %}</span>
         <h5 class="text-secondary ms-3"><b>申請内容のご入力</b></h5>
       </div>
 
       <div class="row justify-content-center mt-2">
-        <div class="col-lg-10 col-xl-9 col-xxl-8">
+        <div class="col-12 px-2 px-sm-3" style="max-width: 640px;">
 
           <form method="POST"
             action="{% url 'qpay:txCreate' %}"
-            class="form-group bg-light border border-top shadow rounded-1 mx-0 p-3"
+            class="mt-2 mx-0 pt-4 py-4 px-3 px-sm-4 form-group bg-light border border-top rounded-1 shadow"
             enctype="multipart/form-data">
 
             {% csrf_token %}
 
             {{ form.non_field_errors }}
-
-            {% if form.sellEntityname.errors %}
-              <div style="color:red;">{{ form.sellEntityname.errors.as_text }}<br></div>
-            {% endif %}
             <div class="form-group row justify-content-center">
-              <label class="col-md-4 col-form-label"
-                for="{{form.sellEntityname.id_for_label}}" >
-                報酬を貰う方</label>
+              <label class="col-md-4 col-form-label" for="{{form.sellEntityname.id_for_label}}">
+                <i class="bi bi-person-check me-1" style="color:darkred"></i>
+                報酬を貰う方
+              </label>
               <div class="col-md-8">
                 <input type="{{form.sellEntityname.widget.input_type}}" class="form-control"
                   name="{{form.sellEntityname.name}}"
@@ -98,111 +95,77 @@
                   readonly
                   placeholder=""
                   id="{{form.sellEntityname.id_for_label}}" >
+                {% if form.sellEntityname.errors %}
+                  <div style="color:red;font-size:0.85em;">{{ form.sellEntityname.errors.as_text }}<br></div>
+                {% endif %}
               </div>
             </div>
 
-            <!-- １ユーザーが複数エンティティに属する場合の処理（今後検討）
-            {% if form.sellEntityname.errors %}
-              <div style="color:red;">{{ form.sellEntityname.errors.as_text }}<br></div>
-            {% endif %}
-            <div class="form-group row justify-content-center pt-3">
-              <label class="col-11 col-md-3 col-form-label" for="{{form.sellEntityname.id_for_label}}" >
-                報酬を貰う方</label>
-              <div class="col-md-8 col-xl-7">
-                <select class="form-select"
-                  name="{{form.sellEntityname.name}}"
-                  value="{{form.sellEntityname.value}}"
-                  id="{{form.sellEntityname.id_for_label}}">
-          
-                  {% if temporal_sellEntityname == "" %}
-                    <option value="" selected></option>
-                    {% for key, value in dict_sellEntityname.items %}
-                      <option value="{{ value }}">{{ value }}</option>
-                    {% endfor %}
-
-                  {% else %}
-
-                    {% for key, value in dict_sellEntityname.items %}
-                      {% if value == temporal_sellEntityname %}
-                        <option value="{{value}}" selected>{{value}}</option>
-                      {% else %}
-                        <option value="{{ value }}">{{ value }}</option>
-                      {% endif %}
-                    {% endfor %}
-
-                  {% endif %}
-              
-                </select>
-              </div>
-            </div>
-              -->
-
-            {% if form.buyEntityname.errors %}
-              <div style="color:red;">{{ form.buyEntityname.errors.as_text }}<br></div>
-            {% endif %}
             <div class="form-group row justify-content-center mt-2">
-              <label class="col-md-4 col-form-label" id="{{form.buyEntityname.id_for_label}}">
-                報酬を払う方</label>
 
-                <div class="col-md-8">
+              <label class="col-md-4 col-form-label"
+                for="{{form.buyEntityname.id_for_label}}">
+                <i class="bi bi-building me-1" style="color:darkred"></i>
+                報酬を払う方
+              </label>
+
+              <div class="col-md-8">
                 <select class="form-select"
                   name="{{form.buyEntityname.name}}"
                   value="{{form.buyEntityname.value}}"
-                  id="{{form.buyEntityname.id_for_label}}">
+                  id="{{form.buyEntityname.id_for_label}}"
+                  required>
 
-                  {% if temporal_buyEntityname == "" %}
-                    <option value="" selected></option>
-                    {% for key, value in dict_buyEntityname.items %}
-                      <option value="{{ value }}">{{ value }}</option>
-                    {% endfor %}
-
-                  {% else %}
-
-                    {% for key, value in dict_buyEntityname.items %}
-                      {% if value == temporal_buyEntityname %}
-                        <option value="{{value}}" selected>{{value}}</option>
-                      {% else %}
-                        <option value="{{ value }}">{{ value }}</option>
-                      {% endif %}
-                    {% endfor %}
-
-                  {% endif %}
-                  
-                </select>
+                  <!-- 未選択用の空のoptionを常に先頭に置いておくと、あとから未選択に戻すこともできます -->
+                  <option value="" {% if not temporal_buyEntityname %}selected{% endif %}>選択してください</option>
+            
+                  {% for key, value in dict_buyEntityname.items %}
+                    <option value="{{ value }}" {% if value == temporal_buyEntityname %}selected{% endif %}>
+                      {{ value }}
+                    </option>
+                  {% endfor %}
+                S</select>
+                {% if form.buyEntityname.errors %}
+                  <div style="color:red;font-size:0.85em">
+                    {{ form.buyEntityname.errors.as_text }}<br>
+                  </div>
+                {% endif %}
               </div>
             </div>
 
-            {% if form.requested_amount.errors %}
-              <div style="color:red;">{{ form.rquested_amount.errors.as_text }}<br></div>
-            {% endif %}
             <div class="form-group row justify-content-center mt-2">
-              <label class="col-md-4 col-form-label"
-                for='{{form.requested_amount.id_for_label}}' >
-                申請額</label>
+              <label class="col-md-4 col-form-label" for='{{form.requested_amount.id_for_label}}'>
+                <i class="bi bi-currency-yen me-1" style="color:darkred"></i>
+                申請額
+              </label>
               <div class="col-md-8">
-                <input type='form.requested_amount.widget.input_type' class='form-control'
+                <input type='{{form.requested_amount.widget.input_type}}' class='form-control'
                   name="{{form.requested_amount.name}}"
                   value="{{form.requested_amount.value|default:''}}"
                   placeholder=""
                   id="{{form.requested_amount.id_for_label}}" >
+                {% if form.requested_amount.errors %}
+                  <div style="color:red; font-size:0.9em;">{{ form.requested_amount.errors.as_text }}<br></div>
+                {% endif %}
               </div>
             </div>
-            {% if form.exPayment_date.errors %}
-              <div style="color:red;">{{ form.exPayment_date.errors.as_text }}<br></div>
-            {% endif %}
 
             <div class="form-group row justify-content-center mt-2">
-              <label class="col-md-4 col-form-label" for='{{form.exPayment_date.id_for_label}}' >
-                当初報酬日</label>
+              <label class="col-md-4 col-form-label" for='{{form.exPayment_date.id_for_label}}'>
+                <i class="bi bi-calendar-event me-1" style="color:darkred"></i>
+                当初報酬日
+              </label>
               <div class="col-md-8">
                 <input type="date" class='form-control'
                   name="{{form.exPayment_date.name}}"
                   value="{{form.exPayment_date.value|default:''}}"
                   placeholder=""
                   id="{{form.exPayment_date.id_for_label}}" >
+                {% if form.exPayment_date.errors %}
+                  <div style="color:red;font-size:0.85em">{{ form.exPayment_date.errors.as_text }}<br></div>
+                {% endif %}
               </div>
             </div>
-
           
             <div class="d-flex justify-content-center mt-5">
               <a href="{% url 'accounts:mypage_seller' %}" type="button"
@@ -238,74 +201,125 @@
       </div> 
 
       <div class="row justify-content-center mt-3">
-        <div class="col-md-9 col-lg-6">
+        <div class="col-12 col-md-8 col-lg-6">
+<form method="POST" action="{% url 'qpay:txCreate' %}"
+  class="p-4 px-sm-5 bg-white border-top rounded-3 shadow" enctype="multipart/form-data">
+  {% csrf_token %}
 
-          <form method="POST"
-            action="{% url 'qpay:txCreate' %}"
-            class="form-group p-3 mt-2 bg-light border border-top rounded-1 shadow"
-            enctype="multipart/form-data">
+  <!-- 申請基本情報 -->
+  <div class="table-responsive">
+    <table class="mb-0 table align-bottom" style="--bs-table-border-color: #a0acb7;">
+      <tbody>
+        <!-- パートナー名 -->
+        <tr>
+          <th scope="row" style="width:45%" class="pt-2 ps-0 pb-0 border-top-0 text-start fw-normal text-secondary small">
+            パートナー名
+          </th>
+          <td class="pt-2 pe-0 pb-0 border-top-0 text-end">
+            {{ form.buyEntityname.value }} 様
+          </td>
+        </tr>
+        <!-- 報酬を貰う人 -->
+        <tr>
+          <th scope="row" class="pt-2 pb-0 ps-0 text-start fw-normal text-secondary small">
+            報酬を貰う人
+          </th>
+          <td class="pt-2 pb-0 pe-0 text-end">
+            {{ sellEntity.entityname }} 様
+          </td>
+        </tr>
+        <!-- ご申請者 -->
+        <tr>
+          <th scope="row" class="pt-2 pb-0 ps-0 text-start fw-normal text-secondary small">
+            ご申請者
+          </th>
+          <td class="pt-2 pb-0 pe-0 text-end">
+            {{ sellUser.personname }} 様
+          </td>
+        </tr>
+        <!-- ご申請額 -->
+        <tr>
+          <th scope="row" class="pt-2 ps-0 pb-0 text-start fw-normal text-secondary small">
+            ご申請額
+          </th>
+          <td class="pt-2 pe-0 pb-0 text-end">
+            {{ form.requested_amount.value|intcomma }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 
-            {% csrf_token %}
-            <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
-              <tbody class="text-center">
-                <tr>
-                  <th scope="col" width="45%" class="table-primary" style="text-align:left;">
-                    パートナー名</th>
-                  <td style="text-align: right;">
-                    {{ form.buyEntityname.value }}　様</td></tr>
-                <tr>
-                  <th scope="col" width="45%" class="table-primary" style="text-align:left;">
-                    報酬を貰う人</th>
-                  <td style="text-align: right;">
-                    {{ sellEntity.entityname }}　様</td></tr>
-                <tr>
-                  <th scope="col" width="45%" class="table-primary" style="text-align:left;">
-                    ご申請者</th>
-                  <td style="text-align: right;">
-                    {{ sellUser.personname }}　様</td></tr>
-                <tr>
-                  <th scope="col" width="45%" class="table-primary" style="text-align:left;">
-                    ご申請額</th>
-                  <td style="text-align: right;">
-                    {{ form.requested_amount.value|intcomma }}</td></tr>
-              </tbody>
-            </table>
+  <!-- 金額内訳セクション見出し -->
+  <div class="mt-4 mx-3 d-flex align-items-center">
+    <i class="bi bi-cash-coin me-2" style="font-size:1.2em; color:darkred;"></i>
+    <span class="fw-bold">金額内訳</span>
+  </div>
 
-            <table class="table table-sm bg-light table-bordered border-primary-subtle">
-              <tbody>
-                <tr class="table-info">
-                  <th scope="col" width="45%" class="table-primary">受け取り金額</th>
-                  <td style="text-align: right;">{{ tx.transfer_amount|intcomma }}</td></tr>
-                <tr>
-                  <th scope="col" width="45%" class="table-primary">＋前払額</th>
-                  <td style="text-align: right;">{{ tx.advance_amount|intcomma }}</td></tr>
-                <tr>
-                  <th scope="col" width="45%" class="table-primary">－前払手数料</th>
-                  <td style="text-align: right;">{{ tx.advance_fee|intcomma }}</td></tr>
-                <tr>
-                  <th scope="col" width="45%" class="table-primary">－振込手数料</th>
-                  <td style="text-align: right;">{{ tx.transfer_fee|intcomma }}</td></tr>
-              </tbody>
-            </table>
+<!-- 金額内訳テーブル -->
+<div class="table-responsive mx-3">
+  <table class="table align-bottom mb-0" style="--bs-table-border-color: #a0acb7;">
+    <tbody>
+      <!-- 受け取り金額 -->
+      <tr class="table-info">
+        <th scope="row" style="width:45%" class="pt-2 pb-2 ps-2 text-start fw-bold">
+          受け取り金額
+        </th>
+        <td class="pt-2 pb-2 pe-2 text-end fw-bold">
+          {{ tx.transfer_amount|intcomma }} 円
+        </td>
+      </tr>
+      <!-- ＋前払額（ps-2, pe-2 で上の行と位置を揃える） -->
+      <tr>
+        <th scope="row" class="pt-2 pb-1 ps-2 text-start fw-normal text-secondary small">
+          ＋前払額
+        </th>
+        <td class="pt-2 pb-1 pe-2 text-end">
+          {{ tx.advance_amount|intcomma }} 円
+        </td>
+      </tr>
+      <!-- －前払手数料 -->
+      <tr>
+        <th scope="row" class="pt-2 pb-1 ps-2 text-start fw-normal text-secondary small">
+          －前払手数料
+        </th>
+        <td class="pt-2 pb-1 pe-2 text-end">
+          {{ tx.advance_fee|intcomma }} 円
+        </td>
+      </tr>
+      <!-- －振込手数料（最後の行の下線を消すなら border-0） -->
+      <tr>
+        <th scope="row" class="pt-2 pb-1 ps-2 border-0 text-start fw-normal text-secondary small">
+          －振込手数料
+        </th>
+        <td class="pt-2 pb-1 pe-2 border-0 text-end">
+          {{ tx.transfer_fee|intcomma }} 円
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
 
-            <hr>
+  <!-- 操作ボタン -->
+  <div class="d-flex justify-content-center mt-4 pt-2">
+    <button type="submit"
+      class="btn btn-outline-primary w-50 px-0"
+      name="next"
+      value="BackToInput_{{sellUser.id}}_{{sellEntity.id}}_{{tx.id}}">
+      戻る
+    </button>
+    <button type="submit"
+      class="btn btn-primary w-50 ms-2 px-0"
+      name="next"
+      value="ToEvidenceSelect_{{sellUser.id}}_{{sellEntity.id}}_{{tx.id}}">
+      証明書アップロードへ
+    </button>
+  </div>
 
-            <div class="d-flex justify-content-center">
-              <button type="submit" class="btn btn-outline-primary w-50"
-                name="next"
-                value="BackToInput_{{sellUser.id}}_{{sellEntity.id}}_{{tx.id}}">
-                戻る</button>
-              <button type="submit" class="btn btn-primary w-50 ms-1"
-                name="next"
-                value="ToEvidenceSelect_{{sellUser.id}}_{{sellEntity.id}}_{{tx.id}}">
-                証明書アップロードへ</button>
-            </div>
-
-            {% for field in form %}
-              {{ field.as_hidden }}
-            {% endfor %}
-
-          </form>
+  {% for field in form %}
+    {{ field.as_hidden }}
+  {% endfor %}
+</form>
         </div>
       </div>
 
