@@ -1,8 +1,15 @@
-{{ approver.personname }} 様 退会処理が完了しました。
+{{ request.session.savedData.loginPersonname }} 様 退会処理が完了しました。
 
-またのご利用をお待ちしております。
+{% if request.session.savedData.type2 == 1 %}
+  またのご利用をお待ちしております。
+{% elif type2 == 2 %}
+  {% if request.session.savedData.target == 'entity&user' %}
+    {{ request.session.savedData.targetEntityname }}の登録抹消と{{ request.session.savedData.targetPersonname }}様の退会が完了しました。
+    またのご利用をお待ちしております。
+  {% elif request.session.savedData.target == 'user' %}
+    {{ request.session.savedData.targetPersonname }}様の退会が完了しました。
+  {% endif %}
 
-ログインURL
-{{ protocol}}://{{ domain }}{% url 'accounts:login_seller' %}
+{% endif %}
 
 株式会社Qnee（キユーニー）

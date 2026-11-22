@@ -1,0 +1,124 @@
+{% extends "seller/index/base_qconnect.html" %}
+
+{% load bootstrap_icons %}
+{% block content %}
+
+<div class="authentication-bg align-items-start">
+
+  <div class="container">
+
+    {% if messages %}
+      <div class="mt-2 mx-2 messages row justify-content-center">
+        {% for message in messages %}
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if request.session.savedData.MeOrOther == 'other' %}
+      <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
+        aria-label="breadcrumb" role="navigation">
+        <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
+          <li class="breadcrumb-item">
+            <a href="{% url 'accounts:mypage_seller' %}">
+            <i class="bi bi-house" style="font-size:1.2em; color:cornflowerblue;"></i>
+            マイページトップ</a>
+          </li>
+          <li class="breadcrumb-item" aria-current="page">
+            <a href="{% url 'accounts:settings_seller' %}">
+              <i class="bi bi-gear" style="font-size:1.2em; color:text-secondary;"></i>
+              設定メニュー</a></li>
+          <li class="breadcrumb-item" aria-current="page">
+            <i class="bi bi-person-x" style="font-size:1.5em; color:text-secondary;"></i>
+            <span class="ms-1"> 退会</span>
+          </li>
+        </ol>
+      </nav>
+    {% endif %}
+
+    <div class="d-flex justify-content-center mt-5">
+      <i class="bi bi-person-x text-danger" style="font-size:1.8em;"></i>
+      <h5 class="ms-3 my-0 text-secondary fw-bold">退会処理</h5>
+    </div>
+      
+      <!-- メインコンテンツ：完了アイコンを先に配置して視線を誘導 -->
+      <div class="text-center text-secondary mt-5">
+        <div class="mb-3">
+          <i class="bi bi-check-circle-fill" style="font-size: 3.5rem; color:cornflowerblue"></i>
+        </div>
+        <p class="mb-4 fs-6">
+
+          {% if request.session.savedData.type2 == 1 %}
+            ユーザーの退会処理が完了いたしました。
+          {% elif request.session.savedData.type2 == 2 %}
+            {% if request.session.savedData.target == 'entity&user' %}
+              ゲスト企業の登録抹消とユーザーの退会処理が<br>
+              完了いたしました。
+            {% elif request.session.savedData.target == 'user' %}
+              ユーザーの退会処理が完了いたしました。
+            {% endif %}
+          {% endif %}
+        </p>
+      </div>
+
+  </div>
+</div>
+
+
+<style>
+  .active-underline {
+    text-decoration: underline !important; 
+    /* Bootstrapのスタイルを上書きするために!importantを使用する場合がある */
+  }
+</style>
+
+{% endblock %}
+
+
+{% block extrajs %}
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  console.log('DOMContentLoaded in accountDelete_indiv.html が認識されました');
+
+
+  const entityReasonRadios = document.querySelectorAll(
+    'input[name="{{ form_entity.entityReason_radio.name }}"]');
+  
+  function toggleEntityReasonComment() {
+    // HTML側が id="id_addition_entityReasonComment" なので、それを取得
+    const entityReasonCommentSpan = document.getElementById("id_addition_entityReasonComment");
+
+    // 現在チェックされているラジオボタンを取得
+    const checkedRadio = document.querySelector(
+      'input[name="{{ form_entity.entityReason_radio.name }}"]:checked');
+    
+    // チェックされている、かつその値が 'other' の場合のみ表示
+    if (checkedRadio && checkedRadio.value === 'other') {
+      entityReasonCommentSpan.style.display = "block";
+    } else {
+      entityReasonCommentSpan.style.display = "none";
+    }
+  };
+
+  // 1. 各ラジオボタンに変更イベントを設定
+  entityReasonRadios.forEach(radio => {
+    radio.addEventListener('change', toggleEntityReasonComment);
+  });
+
+  // 2. 画面読み込み時の初期状態を反映
+  toggleEntityReasonComment();
+
+
+});
+
+
+
+
+</script>
+
+{% endblock %}

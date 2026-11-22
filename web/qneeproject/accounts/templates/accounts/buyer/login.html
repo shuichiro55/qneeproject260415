@@ -9,9 +9,9 @@
   <div class="container">
 
     {% if messages %}
-      <div class="messages row justify-content-center mt-2 mx-2">
+      <div class="mt-2 mx-2 messages row justify-content-center">
         {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} py-1 rounded-1 mb-0" role="alert">
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
             <span>{{ message }}</span>
           </div>
         {% endfor %}
@@ -40,7 +40,7 @@
 
           <form method="POST"
             action="{% url 'accounts:login_buyer' %}"
-            class="p-3 mb-0 form-group bg-light border border-top rounded-2 shadow">
+            class="p-3 mb-0 js-submit-form form-group bg-light border border-top rounded-2 shadow">
             {% csrf_token %}
 
             {{ form.non_field_errors }}
@@ -72,7 +72,7 @@
 
           <form method="GET"
             action="{% url 'accounts:userCreate_buyer' %}"
-            class="p-3 mb-0 form-group bg-light border border-top rounded-2 shadow">
+            class="p-3 mb-0 js-submit-form form-group bg-light border border-top rounded-2 shadow">
 
             <button type="submit" class="btn btn-primary w-100 shadow" >登録する</button>
             <input type="hidden" name="next" value="{{ next }}" />

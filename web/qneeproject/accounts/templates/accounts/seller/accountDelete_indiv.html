@@ -8,9 +8,9 @@
   <div class="container">
 
     {% if messages %}
-      <div class="messages row justify-content-center mt-2 mx-2">
+      <div class="mt-2 mx-2 messages row justify-content-center">
         {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} py-1 rounded-1 my-0" role="alert">
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
             <span>{{ message }}</span>
           </div>
         {% endfor %}
@@ -36,9 +36,9 @@
       </ol>
     </nav>
 
-    <div class="d-flex justify-content-center mt-5">
-      <i class="bi bi-person-x" style="font-size:2.2em; color:deeppink;"></i>
-      <h5 class="text-secondary ms-3 mt-1 my-0"><b>退会処理</b></h5>
+    <div class="d-flex justify-content-center mt-4">
+      <i class="bi bi-person-x text-danger" style="font-size:1.8em;"></i>
+      <h5 class="ms-3 my-0 text-secondary fw-bold">退会処理</h5>
     </div>
 
 
@@ -108,7 +108,7 @@
               <button type="submit"
                 class="btn btn-primary w-50 shadow-sm"
                 name="actionBtn"
-                value="ToDeleteUser&Entity_{{loginUser.id}}">
+                value="ToDeleteEntity&User_{{loginUser.id}}">
                 退会を確定</button>
 
             </div>
@@ -139,60 +139,6 @@
 document.addEventListener('DOMContentLoaded', function() {
 
   console.log('DOMContentLoaded in accountDelete_indiv.html が認識されました');
-
-  // ==========================================
-  // 3秒後にメッセージを消す
-  // ==========================================
-  setTimeout(function() {
-    console.log('setTimeoutが認識されました');
-
-    var messages = document.querySelectorAll('.messages div');
-    messages.forEach(function(message) {
-      message.style.display = 'none';
-    });
-  }, 3000); // 3000ミリ秒 = 3秒
-
-
-  // ==========================================
-  // ボタン２重押し回避、オーバーレイ表示
-  // ==========================================
-  const forms = document.querySelectorAll('.js-submit-form');
-  const loadingOverlay = document.getElementById('js-loading-overlay');
-
-  // 状態をリセットする共通関数
-  function resetFormState() {
-    if (loadingOverlay) {
-      loadingOverlay.classList.add('d-none');
-    }
-    forms.forEach(function(form) {
-      form.dataset.submitting = 'false';
-    });
-  }
-
-  if (forms.length > 0) {
-    forms.forEach(function(form) {
-      form.addEventListener('submit', function(event) {
-        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
-        if (form.dataset.submitting === 'true') {
-          event.preventDefault();
-          return;
-        }
-
-        form.dataset.submitting = 'true';
-
-        // 2. ローディングオーバーレイを表示（画面操作をブロック）
-        if (loadingOverlay) {
-          loadingOverlay.classList.remove('d-none');
-        }
-      });
-    });
-  }
-
-  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
-  window.addEventListener('pageshow', function() {
-    resetFormState();
-  });
-
 
   const entityReasonRadios = document.querySelectorAll(
     'input[name="{{ form_entity.entityReason_radio.name }}"]');

@@ -10,13 +10,13 @@
   <div class="container">
 
     {% if messages %}
-      <div class="messages row justify-content-center mt-2">
-      {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} py-1 rounded-1 mb-0" role="alert">
-          <span>{{ message }}</span>
-        </div>
-      {% endfor %}
-    </div>
+      <div class="mt-2 mx-2 messages row justify-content-center">
+        {% for message in messages %}
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
     {% endif %}
 
     <div id="js-loading-overlay" class="d-none">
@@ -67,17 +67,17 @@
 
     {% if flag_step == 1 %}
 
-      <div class="d-flex justify-content-center mt-4 mt-md-5">
+      <div class="mt-4 mt-md-5 d-flex justify-content-center">
         <span class="">{% bs_icon 'pencil-square' color='deeppink' size='1.8em' %}</span>
-        <h5 class="text-secondary ms-3"><b>申請内容のご入力</b></h5>
+        <h5 class="ms-3 text-secondary"><b>申請内容のご入力</b></h5>
       </div>
 
-      <div class="row justify-content-center mt-2">
-        <div class="col-12 px-2 px-sm-3" style="max-width: 640px;">
+      <div class="mt-2 row justify-content-center">
+        <div class="col-12 px-1 px-sm-2 px-md-3" style="max-width: 640px;">
 
           <form method="POST"
             action="{% url 'qpay:txCreate' %}"
-            class="mt-2 mx-0 pt-4 py-4 px-3 px-sm-4 form-group bg-light border border-top rounded-1 shadow"
+            class="mt-2 mx-0 pt-4 py-4 px-2 px-sm-3 form-group bg-light border border-top rounded-1 shadow"
             enctype="multipart/form-data">
 
             {% csrf_token %}

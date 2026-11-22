@@ -7,9 +7,9 @@
   <div class="container">
 
     {% if messages %}
-      <div class="messages row justify-content-center mt-2 mx-2">
+      <div class="mt-2 mx-2 messages row justify-content-center">
         {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} py-1 rounded-1 mb-0" role="alert">
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
             <span>{{ message }}</span>
           </div>
         {% endfor %}
@@ -73,11 +73,30 @@
 
     {% if flag_step == 2 %}
 
-      <div class="row justify-content-center text-center text-secondary mt-5">
-        <br><br>
-        会員の仮登録が完了いたしました。<br>
-        本登録を行うためにURLを送信しましたので、ご確認お願いいたします。
-      </div>    
+      <div class="container py-5">
+        <div class="row justify-content-center text-center">
+          <div class="col-md-8 col-lg-6">
+            
+            <!-- アイコンを上部に配置すると視認性が上がります（元のまま下部でもOK） -->
+            <div class="mb-4">
+              {% bs_icon 'envelope-at' color='cornflowerblue' size='4rem' %}
+            </div>
+
+            <h2 class="h4 fw-bold text-dark mb-3">仮登録が完了しました</h2>
+            
+            <p class="text-secondary lh-lg mb-4">
+              ご指定のアドレス宛に本登録用メールを送信しました。<br>
+              メール内のURLをクリックし、本登録お進みください。
+            </p>
+
+            <!-- よくある「メールが届かない場合」の補足を入れると親切です -->
+            <div class="alert alert-light border small text-muted" role="alert">
+              ※メールが届かない場合は、迷惑メールフォルダをご確認いただくか、入力したメールアドレスに誤りがないかご確認ください。
+            </div>
+
+          </div>
+        </div>
+      </div> 
 
     {% endif %}
 
@@ -99,59 +118,6 @@ document.addEventListener('DOMContentLoaded', function() {
   console.log('スクリプトは認識しているようです。');
 
   console.log('setTimeoutが認識前');
-
-  // ==========================================
-  // 3秒後にメッセージを消す
-  // ==========================================
-  setTimeout(function() {
-    console.log('setTimeoutが認識されました');
-
-    var messages = document.querySelectorAll('.messages div');
-    messages.forEach(function(message) {
-      message.style.display = 'none';
-    });
-  }, 3000); // 3000ミリ秒 = 3秒
-
-
-  // ==========================================
-  // ボタン２重押し回避、オーバーレイ表示
-  // ==========================================
-  const forms = document.querySelectorAll('.js-submit-form');
-  const loadingOverlay = document.getElementById('js-loading-overlay');
-
-  // 状態をリセットする共通関数
-  function resetFormState() {
-    if (loadingOverlay) {
-      loadingOverlay.classList.add('d-none');
-    }
-    forms.forEach(function(form) {
-      form.dataset.submitting = 'false';
-    });
-  }
-
-  if (forms.length > 0) {
-    forms.forEach(function(form) {
-      form.addEventListener('submit', function(event) {
-        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
-        if (form.dataset.submitting === 'true') {
-          event.preventDefault();
-          return;
-        }
-
-        form.dataset.submitting = 'true';
-
-        // 2. ローディングオーバーレイを表示（画面操作をブロック）
-        if (loadingOverlay) {
-          loadingOverlay.classList.remove('d-none');
-        }
-      });
-    });
-  }
-
-  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
-  window.addEventListener('pageshow', function() {
-    resetFormState();
-  });
   
 });
 

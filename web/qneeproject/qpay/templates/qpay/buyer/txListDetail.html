@@ -11,9 +11,9 @@
   <div class="container">
 
     {% if messages %}
-      <div class="messages row justify-content-center mt-2 mx-2">
+      <div class="mt-2 mx-2 messages row justify-content-center">
         {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} py-1 rounded-1 mb-0" role="alert">
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
             <span>{{ message }}</span>
           </div>
         {% endfor %}
@@ -38,7 +38,7 @@
       </ol>
     </nav>
 
-    <div class="d-flex justify-content-center mt-5">
+    <div class="d-flex justify-content-center mt-4">
       <span class="">{% bs_icon 'receipt-cutoff' color='deeppink' size='1.7em' %}</span>
       <h5 class="text-secondary ms-3"><b>取引詳細</b></h5>
     </div>
@@ -52,112 +52,148 @@
 
           {% csrf_token %}
 
-          <table class="table table-sm bg-light
-            table-bordered border-primary-subtle
-            shadow table-responsive mb-1">
+<div class="p-1 bg-info rounded-1 shadow">
 
-            <tbody>
-              <tr>
-                <td width="45%" class="table-primary">
-                  <b>処理状況</b></td>
-                <td class="table-danger"
-                  style="font-size:0.9rem; text-align:right;">
-                  {{ tx.txStatus_char }}</td>
-              
-              <tr>
-                <td class="table-primary"><b>ゲスト名</b></td>
-                <td style="text-align:right;">{{ tx.sellEntityname }}</td>
-              </tr>
-              <tr>
-                <td  class="table-primary"><b>申請者</b></td>
-                <td style="text-align:right;">{{ tx.sellUser_personname }}</td>
-              </tr>
-              <tr>
-                <td class="table-primary"><b>申請額</b></td>
-                <td style="text-align:right;">{{ tx.requested_amount|intcomma }}</td>
-              </tr>
-              <tr>
-                <td class="table-primary"><b>証明書類</b></td>
-                <td style="text-align:center">
-                  <img src="{{ tx.evidence.url }}"
-                    class="img-fluid"
-                    style="width:50;height:auto; cursor:zoom-in;"
-                    data-bs-toggle="modal"
-                    data-bs-target="#imageModal"/>
-                </td>
+  <!-- 取引基本情報テーブル -->
+  <div class="py-2 px-3 px-sm-4 bg-white rounded-1">
+    <div class="mt-2 table-responsive">
+      <table class="mb-2 table align-middle">
+        <tbody>
+          <!-- 処理状況 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" style="width: 35%;" class="py-1 ps-2 border-top-0 text-dark fw-bold">処理状況</th>
+            <td class="py-1 pe-0 border-top-0 text-dark fw-bold text-end" style="font-size:1.0em">
+              {{ tx.txStatus_char }}
+            </td>
+          </tr>
+          <!-- ゲスト名 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="py-1 ps-0 text-secondary fw-normal">ゲスト名</th>
+            <td class="py-1 pe-0 text-dark fw-medium text-end">
+              {{ tx.sellEntityname }}
+            </td>
+          </tr>
+          <!-- 申請者 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="py-1 ps-0 text-secondary fw-normal">申請者</th>
+            <td class="py-1 pe-0 text-dark fw-medium text-end">
+              {{ tx.sellUser_personname }}
+            </td>
+          </tr>
+          <!-- 申請額 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="py-1 ps-0 text-secondary fw-normal">申請額</th>
+            <td class="py-1 pe-0 text-dark fw-medium text-end">
+              {{ tx.requested_amount|intcomma }}
+            </td>
+          </tr>
+          <!-- 証明書類 -->
+          <tr style="height: 42px;">
+            <th scope="row" class="border-bottom-0 ps-0 text-secondary fw-normal">証明書類</th>
+            <td class="py-2 border-bottom-0 pe-0 text-end">
+              <img src="{{ tx.evidence.url }}"
+                   class="img-fluid rounded-1"
+                   style="width: 50px; height: auto; cursor: zoom-in;"
+                   data-bs-toggle="modal"
+                   data-bs-target="#imageModal"
+                   alt="証明書類" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-                <!-- モーダルウィンドウ外枠 -->
-                <div class="modal fade"
-                  id="imageModal" 
-                  tabindex="-1" aria-hidden="true"> 
-                  <!-- 「id」を上記「data-bs-target」に合わせる。「tabindex」は「Esc」で閉じる -->
-                  <div class="modal-dialog"> <!-- 大きさ指定なしは「Medium」 -->
-                    <div class="modal-content">
-                      <div class="modal-header">
-                        <h6 class="modal-title">証明書類</h6>
-                        <!-- 閉じるボタン: data-bs-dismiss="modal" が重要 -->
-                        <button type="button"
-                          class="btn-close" data-bs-dismiss="modal" aria-label="Close">
-                        </button>
-                      </div>
-                      <div class="modal-body">
-                        <img src="{{ tx.evidence.url }}" class="img-fluid" alt="拡大画像">
-                      </div>
-                    </div>
-                  </div>
-                </div>
+  <!-- モーダルウィンドウ外枠（tableの外に配置） -->
+  <div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title">証明書類</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body text-center">
+          <img src="{{ tx.evidence.url }}" class="img-fluid" alt="拡大画像">
+        </div>
+      </div>
+    </div>
+  </div>
 
-              </tr>
-            </tbody>
-          </table>
+  <!-- 取引金額テーブル -->
+  <div class="mt-1 py-2 px-3 px-sm-4 bg-white rounded-1">
+    <div class="mt-2 table-responsive">
+      <table class="mb-2 table align-middle">
+        <tbody>
+          <!-- ゲストへの振込額 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" style="width: 35%;" class="py-1 ps-2 border-top-0 text-dark fw-bold">ゲストへの振込額</th>
+            <td class="py-1 pe-0 border-top-0 text-dark fw-bold text-end">
+              {{ tx.transfer_amount|intcomma }}
+            </td>
+          </tr>
+          <!-- ＋Qnee前払額 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="py-1 ps-0 text-secondary fw-normal">＋Qnee前払額</th>
+            <td class="py-1 pe-0 text-dark fw-medium text-end">
+              {{ tx.advance_amount|intcomma }}
+            </td>
+          </tr>
+          <!-- －前払手数料 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="py-1 ps-0 text-secondary fw-normal">－前払手数料</th>
+            <td class="py-1 pe-0 text-dark fw-medium text-end">
+              {{ tx.advance_fee|intcomma }}
+            </td>
+          </tr>
+          <!-- －振込手数料 -->
+          <tr>
+            <th scope="row" class="py-1 border-bottom-0 ps-0 text-secondary fw-normal">－振込手数料</th>
+            <td class="py-1 border-bottom-0 pe-0 text-dark fw-medium text-end">
+              {{ tx.transfer_fee|intcomma }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-          <table class="table table-sm bg-light
-            table-bordered border-primary-subtle
-            shadow table-responsive">
-            
-            <tbody>
-              <tr>
-                <td width="45%" class="table-primary"><b>ゲストへの振込額</b></td>
-                <td class="table-info" style="text-align:right;">{{ tx.transfer_amount|intcomma }}</td></tr>
-              <tr>
-                <td width="45%" class="table-primary"><b>＋Qnee前払額</b></td>
-                <td style="text-align:right;">{{ tx.advance_amount|intcomma }}</td></tr>
-              <tr>
-                <td width="45%" class="table-primary"><b>－前払手数料</b></td>
-                <td style="text-align:right;">{{ tx.advance_fee|intcomma }}</td></tr>
-              <tr>
-                <td width="45%" class="table-primary"><b>－振込手数料</b></td>
-                <td style="text-align:right;">{{ tx.transfer_fee|intcomma }}</td></tr>
-            </tbody>
-          </table>
+  <!-- 承認情報テーブル -->
+  <div class="mt-1 py-3 px-3 px-sm-4 bg-white rounded-1">
+    <div class="d-flex align-items-center pt-1 pb-0">
+      <i class="bi bi-check-circle" style="font-size:1.3rem; color:deeppink"></i>
+      <span class="ms-2 fw-bold text-dark" style="font-size:1.05rem; font-style: italic;">承認情報</span>
+    </div>
+    <div class="mt-2 table-responsive">
+      <table class="mb-2 table align-middle">
+        <tbody>
+          <!-- パートナー名 -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" style="width: 35%;" class="py-1 ps-0 text-secondary fw-normal">パートナー名</th>
+            <td class="py-1 pe-0 text-dark fw-medium text-end">
+              {{ tx.buyEntityname }}
+            </td>
+          </tr>
+          <!-- パートナー・ユーザー -->
+          <tr class="border-bottom border-light-subtle">
+            <th scope="row" class="py-1 ps-0 text-secondary fw-normal">処理ユーザー</th>
+            <td class="py-1 pe-0 text-dark fw-medium text-end">
+              {{ tx.buyUser_personname|default:'-' }}
+            </td>
+          </tr>
+          <!-- 承認日時 -->
+          <tr>
+            <th scope="row" class="py-1 border-bottom-0 ps-0 text-secondary fw-normal">承認日時</th>
+            <td class="py-1 border-bottom-0 pe-0 text-dark fw-medium text-end">
+              {{ tx.approved_at|default:'-'|date:"y/n/j H:i" }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-          <div class="d-flex">
-            <i class="bi bi-check-circle" style="font-size:1.5rem; color:deeppink"></i>
-            <span class="ms-2" style="font-size:1.1rem; font-style: italic;">
-              <b>承認情報</b></span></div>
-          <table class="table table-sm bg-light
-            table-bordered border-primary-subtle
-            shadow table-responsive">
-
-            <tbody>
-              <tr>
-                <td width="45%" class="table-primary"><b>パートナー名</b></td>
-                <td style="text-align:right;">{{ tx.buyEntityname }}</td>
-              </tr>
-              <tr>
-                <td  class="table-primary">
-                  <b>パートナー・ユーザー</b></td>
-                <td style="text-align:right;">
-                  {{ tx.buyUser_personname|default:'-' }}</td>
-              </tr>
-              <tr>
-                <td class="table-primary"><b>承認日時</b></td>
-                <td style="text-align:right;">{{ tx.approved_at|default:'-'|date:"y/n/j H:i" }}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="d-flex justify-content-center">
+</div>
+          <div class="mt-3 d-flex justify-content-center">
             <a href="{% url 'qpay:txList_buyer' tx.pk page_number %}"
               class="btn btn-outline-primary w-100" >
               一覧に戻る</a>

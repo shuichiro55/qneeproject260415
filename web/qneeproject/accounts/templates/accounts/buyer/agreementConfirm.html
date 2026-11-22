@@ -11,15 +11,13 @@
   <div class="container">
 
     {% if messages %}
-      <div class="messages row justify-content-center mt-2">
-        <div class="col-11 col-sm-10 col-md-9">
+      <div class="mt-2 mx-2 messages row justify-content-center">
         {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} py-1 rounded-1 mb-0" role="alert">
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
             <span>{{ message }}</span>
           </div>
         {% endfor %}
-        </div>
-    </div>
+      </div>
     {% endif %}
 
     <!-- メッセージはerror/warning/success/infoのmessage.tagsが付けられて保存される。 -->
@@ -79,7 +77,7 @@
       </div>
 
       <div class ="row justify-content-center mt-2">
-        <div class="col-11 col-md-7 col-lg-5">
+        <div class="px-2 px-sm-4" style="max-width: 600px;">
           <div class="iframe-wrapper d-flex justify-content-center" style="height: 420px;">
             <iframe src= "{% static 'accounts/利用規約（サンプル）.pdf' %}" class="w-100"></iframe>
           </div>
@@ -87,7 +85,7 @@
       </div> <!-- end row -->
 
       <div class="row justify-content-center mt-2">
-        <div class="col-11 col-md-8 col-lg-6">
+        <div class="px-2 px-sm-4" style="max-width: 600px;">
           <form method="POST" class="js-submit-form"
             action="{% url 'accounts:agreementConfirm_buyer' %}"
             id="">
@@ -137,32 +135,50 @@
 
     {% endif %}
 
-    <!-- 一人目のユーザーの場合はキユーニーに申請 -->
+    <!-- 同一パートナーで一人目の場合は、キユーニーに申請 -->
     {% if flag_step == 2 %}
 
-      <div class="row justify-content-center text-center mt-5 text-secondary">
-        <br><br>
-        手続きが終了し、キユーニーに登録申請しました。<br>
-        承認結果はメールでご案内いたします。<br>
-        <span class="mt-5">
-          {% bs_icon 'envelope-at' color='cornflowerblue' size='4rem' %}
-        </span>
+      <div class="row justify-content-center text-center mt-5">
+        <div class="col-md-8 pt-4">
+          <!-- 1. アイコンを一番上に -->
+          <div class="mb-4">
+            {% bs_icon 'envelope-at' color='cornflowerblue' size='4rem' %}
+          </div>
+          <!-- 2. 結論を見出しとして強調 -->
+          <h5 class="fw-bold text-dark mb-4">
+            Qneeへの参加申請は完了です
+          </h5>
+          <!-- 3. 補足文を少し控えめな色で -->
+          <p class="text-secondary lh-lg mb-0">
+            手続きは終了いたしました。<br>
+            承認結果はメールでご案内いたしますので、<br>
+            今しばらくお待ちください。
+          </p>
+        </div>
       </div>
 
     {% endif %}
 
-
-    <!-- 二人目以降のユーザーの場合はキユーニーに申請 -->
+    <!-- 同一パートナーで二人目以降のはパートナー内で申請 -->
     {% if flag_step == 3 %}
 
-      <!--<div class="authentication-bg min-vh-100 min-vw-100 d-flex align-items-center justify-content-center" style="background-color: #def5f9;"> -->
-      <div class="row justify-content-center text-center mt-5 text-secondary">
-        <br><br>
-        手続きが終わり、パートナー企業に参加申請しました。<br>
-        承認結果はメールでご案内いたします。<br>
-        <span class="mt-5">
-          {% bs_icon 'envelope-at' color='cornflowerblue' size='4rem' %}
-        </span>
+      <div class="row justify-content-center text-center mt-5">
+        <div class="col-md-8 pt-4">
+          <!-- 1. アイコンを一番上に -->
+          <div class="mb-4">
+            {% bs_icon 'envelope-at' color='cornflowerblue' size='4rem' %}
+          </div>
+          <!-- 2. 結論を見出しとして強調 -->
+          <h5 class="fw-bold text-dark mb-4">
+            パートナー企業への参加申請は完了です
+          </h5>
+          <!-- 3. 補足文を少し控えめな色で -->
+          <p class="text-secondary lh-lg mb-0">
+            手続きは終了いたしました。<br>
+            承認結果はメールでご案内いたしますので、<br>
+            今しばらくお待ちください。
+          </p>
+        </div>
       </div>
 
     {% endif %}
@@ -179,60 +195,6 @@
 <script>
 
 document.addEventListener('DOMContentLoaded', function() {
-
-  // ==========================================
-  // 3秒後にメッセージを消す
-  // ==========================================
-  setTimeout(function() {
-    console.log('setTimeoutが認識されました');
-
-    var messages = document.querySelectorAll('.messages div');
-    messages.forEach(function(message) {
-      message.style.display = 'none';
-    });
-  }, 3000); // 3000ミリ秒 = 3秒
-
-
-  // ==========================================
-  // ボタン２重押し回避、オーバーレイ表示
-  // ==========================================
-  const forms = document.querySelectorAll('.js-submit-form');
-  const loadingOverlay = document.getElementById('js-loading-overlay');
-
-  // 状態をリセットする共通関数
-  function resetFormState() {
-    if (loadingOverlay) {
-      loadingOverlay.classList.add('d-none');
-    }
-    forms.forEach(function(form) {
-      form.dataset.submitting = 'false';
-    });
-  }
-
-  if (forms.length > 0) {
-    forms.forEach(function(form) {
-      form.addEventListener('submit', function(event) {
-        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
-        if (form.dataset.submitting === 'true') {
-          event.preventDefault();
-          return;
-        }
-
-        form.dataset.submitting = 'true';
-
-        // 2. ローディングオーバーレイを表示（画面操作をブロック）
-        if (loadingOverlay) {
-          loadingOverlay.classList.remove('d-none');
-        }
-      });
-    });
-  }
-
-  // 3. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
-  window.addEventListener('pageshow', function() {
-    resetFormState();
-  });
-
   
   const isAgreed = document.querySelector('#checkbox');
   const btn = document.querySelector('#next2');

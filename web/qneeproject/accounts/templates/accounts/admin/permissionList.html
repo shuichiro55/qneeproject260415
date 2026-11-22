@@ -9,10 +9,11 @@
 <div class="authentication-bg align-items-start">
 
   <div class="container">
+    
     {% if messages %}
-      <div class="messages row justify-content-center mt-2 mx-2">
+      <div class="mt-2 mx-2 messages row justify-content-center">
         {% for message in messages %}
-          <div class="alert alert-{{ message.tags }} py-1 rounded-1 mb-0" role="alert">
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
             <span>{{ message }}</span>
           </div>
         {% endfor %}
@@ -50,8 +51,10 @@
 
             {% if loginUser.canApproveAll == True %}
               <button type="submit"
-                class="btn btn-outline-primary bg-light py-1 rounded-3"
+                class="btn btn-outline-primary py-1 rounded-3"
+                style="--bs-btn-bg: #ffffff;"
                 name="next1" value="Edit_{{loginUser.id}}">
+                <i class="bi bi-pencil-square me-1"></i>
                 権限を編集</button>
             {% else %}
               <span class="d-inline-block" tabindex="0"
@@ -59,59 +62,112 @@
                 data-ba-placement="top"
                 title="編集権限がありません">
                 <button type="submit"
-                  class="btn btn-outline-primary bg-light py-1 rounded-3"
+                  class="btn btn-outline-primary py-1 rounded-3"
+                  style="--bs-btn-bg: #ffffff;"
                   name="next1" value="Edit_{{loginUser.id}}" disabled>
+                  <i class="bi bi-pencil-square me-1"></i>
                   権限を編集</button>
               </span>
             {% endif %}
           </div>
 
+          <!-- 申請者（ログインユーザー）の権限表示 -->
+          <div class="mt-1 py-4 px-4 px-md-5 bg-white rounded-3 shadow">
+            <div class="table-responsive">
+              <table class="mb-0 table">
+                <tbody>
+                  <!-- 申請者 -->
+                  <tr class="border-bottom border-light-subtle">
+                    <th scope="row" width="30%"
+                      class="py-1 ps-0 border-top-0 text-secondary fw-normal">
+                      申請者</th>
+                    <td class="py-1 pe-0 border-top-0 text-dark fw-middle">
+                      {{ loginUser.personname }}さん</td>
+                  </tr>
+                  <!-- メール -->
+                  <tr class="border-bottom border-light-subtle">
+                    <th scope="row"
+                      class="py-1 ps-0 text-secondary fw-normal">
+                      メール</th>
+                    <td class="py-1 pe-0 text-dark fw-middle" style="font-size:0.8em; word-break: break-all;">
+                      {{ loginUser.email }}</td>
+                  </tr>
+                  <!-- 電話番号 -->
+                  <tr class="border-bottom border-light-subtle">
+                    <th scope="row"
+                      class="py-1 ps-0 text-secondary fw-normal">
+                      電話番号</th>
+                    <td class="py-1 pe-0 text-dark fw-middle">
+                      {{ loginUser.tel_user }}</td>
+                  </tr>
+                  <!-- 所属部署 -->
+                  <tr class="border-bottom border-light-subtle">
+                    <th scope="row"
+                      class="py-1 ps-0 text-secondary fw-normal">
+                      所属部署</th>
+                    <td class="py-1 pe-0 text-dark fw-middle">
+                      {{ loginUser.department }}</td>
+                  </tr>
+                  <!-- 役職 -->
+                  <tr class="border-bottom border-light-subtle">
+                    <th scope="row"
+                      class="py-1 ps-0 text-secondary fw-normal">
+                      役職</th>
+                    <td class="py-1 pe-0 text-dark fw-middle">
+                      {{ loginUser.title }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
-          <table class="table table-sm bg-white
-            table-bordered border-primary-subtle
-            shadow-sm table-responsive mt-1 mb-1">
+            <div class="mt-4 mx-3 d-flex align-items-center">
+              <i class="bi bi-shield-lock me-2" style="font-size:1.2em; color:darkred;"></i>
+              <span class="fw-bold">権限ステータス</span>
+            </div>
 
-            <tbody class="text-center">
-              <tr>
-                <th scope="col" width="40%" colspan="2" class="table-primary" style="text-align: left;">申請者</th>
-                <td style="text-align: right;">{{ loginUser.personname }}さん</td></tr>
-              <tr>
-                <th scope="col" width="40%" colspan="2" class="table-primary" style="text-align: left;">
-                  メール</th>
-                <td width="60%" style="text-align: right; font-size: 0.8rem; word-break: break-all;">
-                  {{ loginUser.email }}</td></tr>
-
-                <tr>
-                <th scope="col"width="40%" colspan="2" class="table-primary" style="text-align: left;">電話番号</th>
-                <td style="text-align: right;">{{ loginUser.tel_user }}</td></tr>
-              <tr>
-                <th scope="col" width="40%" colspan="2" class="table-primary" style="text-align: left;">所属部署</th>
-                <td style="text-align: right;">{{ loginUser.department }}</td></tr>
-              <tr> 
-                <th scope="col"  width="40%" colspan="2" class="table-primary" style="text-align: left;">役職</th>
-                <td style="text-align: right;">{{ loginUser.title }}</td></tr>
- 
-              <tr>
-                <th scope="col" td width="15%" rowspan="3" class="table-primary" style="text-align: left;">
-                  権限</th>
-                <th width="25%" class="table-primary" style="text-align: left;">すべて</td>
-                <td style="text-align: right;">
-                  {% if loginUser.canApproveAll %} 権限あり {% else %} 権限なし {% endif %}
-                </td></tr>
-              <tr>
-                <th width="25%" class="table-primary" style="text-align: left;">
-                  各種変更</th>
-                <td style="text-align: right;">
-                  {% if loginUser.canApproveChg %} 権限あり {% else %} 権限なし {% endif %}
-                </td></tr>
-              <tr>
-                <th width="25%" class="table-primary" style="text-align: left;">
-                  Qneeペイ</th>                  
-                <td style="text-align: right;">
-                  {% if loginUser.canApproveQpay %} 権限あり {% else %} 権限なし {% endif %}
-                </td></tr>
-            </tbody>
-          </table>
+            <div class="mt-1 mx-3 table-responsive">
+              <table class="table align-bottom mb-0" style="--bs-table-border-color: #a0acb7;">
+                <tbody>
+                  <!-- 権限：すべて -->
+                  <tr class="border-bottom border-light-subtle">
+                    <th scope="row" style="width:35%"
+                      class="py-1 ps-0 text-secondary fw-normal">すべて</th>
+                    <td class="py-1 text-start">
+                      {% if loginUser.canApproveAll %}
+                        <span class="text-success fw-bold">権限あり</span>
+                      {% else %}
+                        <span class="text-muted">権限なし</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  <!-- 権限：各種変更 -->
+                  <tr class="border-bottom border-light-subtle">
+                    <th scope="row" style="width:35%"
+                      class="py-1 ps-0 text-secondary fw-normal">各種変更</th>
+                    <td class="py-1 text-start">
+                      {% if loginUser.canApproveChg %}
+                        <span class="text-success fw-bold">権限あり</span>
+                      {% else %}
+                        <span class="text-muted">権限なし</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  <!-- 権限：Qneeペイ -->
+                  <tr>
+                    <th scope="row" style="width:35%"
+                      class="py-1 ps-0 text-secondary fw-normal border-bottom-0">Qneeペイ</th>
+                    <td class="py-1 text-start border-bottom-0">
+                      {% if loginUser.canApproveQpay %}
+                        <span class="text-success fw-bold">権限あり</span>
+                      {% else %}
+                        <span class="text-muted">権限なし</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
 
           {% for eachUser in entityUsers %}
 
@@ -123,8 +179,10 @@
 
                 {% if loginUser.canApproveAll == True %}
                   <button type="submit"
-                    class="btn btn-outline-primary bg-light rounded-3 py-1"
+                    class="py-1 btn btn-outline-primary rounded-3 shadow-sm"
+                    style="--bs-btn-bg: #ffffff;"
                     name="next1" value="Edit_{{eachUser.id}}">
+                    <i class="bi bi-pencil-square me-1"></i>
                     権限を編集</button>
                     <!-- リストではname="next1"」とし、編集画面ではname="next2"」とする-->
                 {% else %}
@@ -133,53 +191,104 @@
                     data-ba-placement="top"
                     title="編集権限がありません">
                     <button type="submit"
-                      class="btn btn-outline-primary bg-light rounded-3 py-1"
+                      class="py-1 btn btn-outline-primary rounded-3 shadow-sm"
+                      style="--bs-btn-bg: #ffffff;"
                       name="next1" value="Edit_{{eachUser.id}}" disabled>
+                      <i class="bi bi-pencil-square me-1"></i>
                       権限を編集</button>
                   </span>
                 {% endif %}
               </div>
 
-              <table class="table table-sm bg-light
-                table-bordered border-primary-subtle
-                shadow-sm table-responsive mt-1 mb-1">
+              <!-- 申請者の権限表示 -->
+              <div class="mt-1 py-4 px-4 px-md-5 bg-white rounded-3 shadow">
+                <div class="table-responsive">
+                  <table class="mb-0 table">
+                    <tbody>
+                      <!-- 申請者 -->
+                      <tr class="border-bottom border-light-subtle">
+                        <th scope="row" width="30%"
+                          class="py-1 ps-0 border-top-0 text-secondary fw-normal">
+                          申請者</th>
+                        <td class="py-1 pe-0 border-top-0 text-dark fw-middle">
+                          {{ eachUser.personname }}さん</td>
+                      </tr>
+                      <!-- 電話番号 -->
+                      <tr class="border-bottom border-light-subtle">
+                        <th scope="row"
+                          class="py-1 ps-0 text-secondary fw-normal">
+                          電話番号</th>
+                        <td class="py-1 pe-0 text-dark fw-middle">
+                          {{ eachUser.tel_user }}</td>
+                      </tr>
+                      <!-- 所属部署 -->
+                      <tr class="border-bottom border-light-subtle">
+                        <th scope="row"
+                          class="py-1 ps-0 text-secondary fw-normal">
+                          所属部署</th>
+                        <td class="py-1 pe-0 text-dark fw-middle">
+                          {{ eachUser.department }}</td>
+                      </tr>
+                      <!-- 役職 -->
+                      <tr class="border-bottom border-light-subtle">
+                        <th scope="row"
+                          class="py-1 ps-0 text-secondary fw-normal">
+                          役職</th>
+                        <td class="py-1 pe-0 text-dark fw-middle">
+                          {{ eachUser.title }}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
 
-                <tbody class="text-center">
-                  <tr>
-                    <th scope="col" width="40%" colspan="2" class="table-primary" style="text-align: left;">申請者</td>
-                    <td style="text-align: right;">{{ eachUser.personname }}さん</td></tr>
-                  <tr>
-                    <th scope="col"width="40%" colspan="2" class="table-primary" style="text-align: left;">電話番号</td>
-                    <td style="text-align: right;">{{ eachUser.tel_user }}</td></tr>
-                  <tr>
-                    <th scope="col" width="40%" colspan="2" class="table-primary" style="text-align: left;">所属部署</td>
-                    <td style="text-align: right;">{{ eachUser.department }}</td></tr>
-                  <tr> 
-                    <th scope="col"  width="40%" colspan="2" class="table-primary" style="text-align: left;">役職</td>
-                    <td style="text-align: right;">{{ eachUser.title }}</td></tr>
-  
-                  <tr>
-                    <th scope="col" td width="15%" rowspan="3" class="table-primary" style="text-align: left;">
-                      権限</td>
-                    <th width="25%" class="table-primary" style="text-align: left;">
-                      すべて</td>
-                    <td style="text-align: right;">
-                      {% if eachUser.canApproveAll %} 権限あり {% else %} 権限なし {% endif %}
-                    </td></tr>
-                  <tr>
-                    <th width="25%" class="table-primary" style="text-align: left;">
-                      各種変更</td>
-                    <td style="text-align: right;">
-                      {% if eachUser.canApproveChg %} 権限あり {% else %} 権限なし {% endif %}
-                    </td></tr>
-                  <tr>
-                    <th width="25%" class="table-primary" style="text-align: left;">
-                      Qneeペイ</td>                  
-                    <td style="text-align: right;">
-                      {% if eachUser.canApproveQpay %} 権限あり {% else %} 権限なし {% endif %}
-                    </td></tr>
-                </tbody>
-              </table>
+                <div class="mt-4 mx-3 d-flex align-items-center">
+                  <i class="bi bi-shield-lock me-2" style="font-size:1.2em; color:darkred;"></i>
+                  <span class="fw-bold">権限ステータス</span>
+                </div>
+
+                <div class="mt-1 mx-3 table-responsive">
+                  <table class="table align-bottom mb-0" style="--bs-table-border-color: #a0acb7;">
+                    <tbody>
+                      <!-- 権限：すべて -->
+                      <tr class="border-bottom border-light-subtle">
+                        <th scope="row" style="width:35%"
+                          class="py-1 ps-0 text-secondary fw-normal">すべて</th>
+                        <td class="py-1 text-start">
+                          {% if eachUser.canApproveAll %}
+                            <span class="text-success fw-bold">権限あり</span>
+                          {% else %}
+                            <span class="text-muted">権限なし</span>
+                          {% endif %}
+                        </td>
+                      </tr>
+                      <!-- 権限：各種変更 -->
+                      <tr class="border-bottom border-light-subtle">
+                        <th scope="row" style="width:35%"
+                          class="py-1 ps-0 text-secondary fw-normal">各種変更</th>
+                        <td class="py-1 text-start">
+                          {% if eachUser.canApproveChg %}
+                            <span class="text-success fw-bold">権限あり</span>
+                          {% else %}
+                            <span class="text-muted">権限なし</span>
+                          {% endif %}
+                        </td>
+                      </tr>
+                      <!-- 権限：Qneeペイ -->
+                      <tr>
+                        <th scope="row" style="width:35%"
+                          class="py-1 ps-0 text-secondary fw-normal border-bottom-0">Qneeペイ</th>
+                        <td class="py-1 text-start border-bottom-0">
+                          {% if eachUser.canApproveQpay %}
+                            <span class="text-success fw-bold">権限あり</span>
+                          {% else %}
+                            <span class="text-muted">権限なし</span>
+                          {% endif %}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
 
             {% endif %}
 

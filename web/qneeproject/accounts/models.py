@@ -41,14 +41,17 @@ class LegalEntity(models.Model):
   type2 = models.IntegerField(default=1, null=False, blank=True, choices=choices2)
 
   entityname = models.CharField(
-    '取引主体名', max_length=100,
+    '取引主体名', max_length=40,
     unique=False, null=False, blank=False, default="",
-    validators=[name_validator],)
-    # error_messages={'unique':_("ご入力の名前は既に存在します。次のリストからお選び下さい。")},)
-    # 企業の場合の入力値、個人の場合はuser.nameが入る
+    error_messages={
+      # %(limit_value)d や %(show_value)d を使うと動的に文字数を表示できます
+      'max_length': '%(limit_value)d文字以内で入力してください（現在%(show_value)d文字）',
+    },
+    validators=[name_validator],
+  )
 
   representative = models.CharField(
-    '代表者名', max_length=100,
+    '代表者名', max_length=30,
     unique=False, null=True, blank=True,
     validators=[name_validator],
     # error_messages={'unique': _("ご記載の名前は既に使われています")},
@@ -85,7 +88,7 @@ class LegalEntity(models.Model):
 
   # 前払い申請者の受領口座
   bankAccount = models.OneToOneField('BankAccount',
-    null=True, verbose_name='振込口座', on_delete=models.PROTECT)
+    null=True, verbose_name='振込口座', on_delete=models.SET_NULL)
   bankAccount_flag = models.IntegerField(_('口座設定フラグ'), null=True, blank=True, default=0)
   # 0：設定なし、1：設定済み
 
@@ -377,7 +380,7 @@ class CorpInfo(models.Model):
   applyEntity = models.ForeignKey(LegalEntity, verbose_name='エンティティ',
     null=True, blank=True, on_delete=models.CASCADE)
   # 「on_delete=models.PROTECT」 
-  # このデータがある場合、参照先（親）のデータが削除を防ぐ（ProtectedError）
+  # このデータがある場合、参照先（親）の削除を防ぐ（ProtectedError）
 
   status = models.IntegerField(choices=InfoUpdateStatus.choices,
     default=0, verbose_name='更新状況')
@@ -473,6 +476,10 @@ class CorpInfo(models.Model):
   def __str__(self):
     return f'{self.entityname}'
 
+class EventChoices(models.TextChoices):
+    JOINED = 'joined',  '参加'
+    REJECTED = 'rejected', '否認'
+    WITHDRAWN = 'withdrawn', '退会'
 
 class AccountHistory(models.Model):
   """ユーザー・エンティティの参加・参加否認・退会を記録するモデル """
@@ -483,10 +490,6 @@ class AccountHistory(models.Model):
   choices2 = ((1, '個人（法人組織でない）'), (2, '法人'))
   type2 = models.IntegerField(default=1, null=False, blank=True, choices=choices2)
 
-  class EventChoices(models.TextChoices):
-    JOINTED = 'jointed',  '参加'
-    REJECTED = 'rejected', '否認'
-    WITHDRAWN = 'withdrawn', '退会'
 
   # ユーザーとの紐付け（退会・否認後もログを残すため、SET_NULLやPROTECTを推奨）
   # Custom Userモデルを使用している場合は settings.AUTH_USER_MODEL を指定

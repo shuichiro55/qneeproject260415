@@ -74,10 +74,96 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
   <script src="{% static 'accounts/js/script.js' %}" defer></script>
 
+<script defer>
+//「defer」は、HTMLの解析と並行してJavaScriptの読み込みを裏側で進め、
+// HTMLの読み込み（パース）がすべて完了してからスクリプトを実行します。
+//deferを指定しない場合、ブラウザはJavaScriptの読み込みと実行が終わるまで
+// HTMLの読み込みを一時停止.deferは外部ファイルを読み込むときに使用
+
+document.addEventListener('DOMContentLoaded', function() {
+
+  console.log('DOMContentLoaded in userAdd.html が認識されました');
   <!-- <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js" integrity="sha384-ChfqqxuZUCnJSK3+MXmPNIyE6ZbWh2IMqE241rYiqJxyMiZ6OW/JmZQ5stwEULTy" crossorigin="anonymous"></script> -->
 
-  {% block extrajs %}
-  {% endblock %}
+  // ==========================================
+  // 3秒後にメッセージを消す
+  // ==========================================
+  setTimeout(function() {
+    console.log('setTimeoutが認識されました');
+
+    var messages = document.querySelectorAll('.messages div');
+    messages.forEach(function(message) {
+      message.style.display = 'none';
+    });
+  }, 3000); // 3000ミリ秒 = 3秒
+
+
+  // ==========================================
+  // ボタン２重押し回避、オーバーレイ表示
+  // ==========================================
+  const forms = document.querySelectorAll('.js-submit-form');
+  const loadingOverlay = document.getElementById('js-loading-overlay');
+
+  // 状態をリセットする共通関数
+  function resetFormState() {
+    if (loadingOverlay) {
+      loadingOverlay.classList.add('d-none');
+    }
+    forms.forEach(function(form) {
+      form.dataset.submitting = 'false';
+
+      // 動的に追加したhidden項目があれば削除する（ブラウザの「戻る」対策）
+      const tempInputs = form.querySelectorAll('.js-temp-submitter');
+      tempInputs.forEach(function(input) {
+        input.remove();
+      });
+    });
+  }
+
+  if (forms.length > 0) {
+    forms.forEach(function(form) {
+      form.addEventListener('submit', function(event) {
+        // 1. すでに送信処理中の場合はここで処理を中断（二重送信ガード）
+        if (form.dataset.submitting === 'true') {
+          event.preventDefault();
+          return;
+        }
+
+        form.dataset.submitting = 'true';
+
+        // 2. クリックされたボタンの name と value を hidden として追加（nextを消さない対策）
+        const submitter = event.submitter;
+        if (submitter && submitter.name) {
+          // すでに同じnameのinputがフォーム内になければ追加する
+          if (!form.querySelector('input[type="hidden"][name="' + submitter.name + '"]')) {
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = submitter.name;
+            hiddenInput.value = submitter.value;
+            hiddenInput.classList.add('js-temp-submitter');
+            form.appendChild(hiddenInput);
+          }
+        }
+
+        // 3. ローディングオーバーレイを表示（画面操作をブロック）
+        if (loadingOverlay) {
+          loadingOverlay.classList.remove('d-none');
+        }
+      });
+    });
+  }
+
+  // 4. 画面表示時（通常遷移・ブラウザの「戻る」両方）に必ず状態をリセット
+  window.addEventListener('pageshow', function() {
+    resetFormState();
+  });
+
+});
+
+</script>
+
+{% block extrajs %}
+{% endblock %}
 
 </body>
 </html>

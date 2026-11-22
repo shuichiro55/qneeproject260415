@@ -21,6 +21,16 @@
 
 <div class="container">
 
+    {% if messages %}
+      <div class="mt-2 mx-2 messages row justify-content-center">
+        {% for message in messages %}
+          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    
   {% csrf_token %} <!-- JavaScriptでの非同期通信に使用 -->
 
   <!-- 左側：設定・規定を見ながら入力 -->

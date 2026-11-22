@@ -157,7 +157,7 @@ class EntitySetForm_buyer(forms.Form):
     label='電話番号', required=True, region="JP", # 👈 これを追加
     error_messages={'invalid': '有効な電話番号を入力してください。'},
     widget=forms.TextInput(attrs={'placeholder': '例：09012345678'}))
-    
+  department = forms.CharField(label='部署名', max_length=100)
   title = forms.CharField(label='役職名', max_length=100)
   
 
@@ -232,6 +232,11 @@ class EntitySetForm_buyer(forms.Form):
     else:
       raise forms.ValidationError('この項目は必須となります。ご入力お願いたします。')
 
+  def clean_title(self):
+    title = self.cleaned_data['title']
+    print(f'self.cleaned_data[title]={title} (clean_title in EntityCreateForm_seller)')
+    return unicodedata.normalize('NFKC', title)
+
   def clean_department(self):
     department = self.cleaned_data['department']
     print(f'self.cleaned_data[department]={department} (clean_department in EntitySetForm_seller)')
@@ -242,8 +247,18 @@ class EntitySetForm_buyer(forms.Form):
 class EntityCreateForm_buyer(forms.Form):
 
   """ パートナー情報 """
-  entityname = forms.CharField(label='取引主体名', max_length=100, validators=[name_validator])
-  representative = forms.CharField(label='代表者名', max_length=100, validators=[name_validator])
+  entityname = forms.CharField(label='取引主体名', max_length=40,
+    validators=[name_validator],
+    error_messages={
+      'max_length': '%(limit_value)d文字以内で入力してください（現在%(show_value)d文字）',
+    }
+  )
+  representative = forms.CharField(label='代表者名', max_length=30,
+    validators=[name_validator],
+    error_messages={
+      'max_length': '%(limit_value)d文字以内で入力してください（現在%(show_value)d文字）',
+    }
+  )
   tel_entity = PhoneNumberField(
     label='電話番号', required=True, region="JP",
     error_messages={'invalid': '有効な電話番号を入力してください。'},
@@ -556,6 +571,11 @@ class EntitySetForm_seller(forms.Form):
     else:
       raise forms.ValidationError('この項目は必須となります。ご入力お願いたします。')
 
+  def clean_title(self):
+    title = self.cleaned_data['title']
+    print(f'self.cleaned_data[title]={title} (clean_title in EntityCreateForm_seller)')
+    return unicodedata.normalize('NFKC', title)
+  
   def clean_department(self):
     department = self.cleaned_data['department']
     print(f'self.cleaned_data[department]={department} (clean_department in EntityCreateForm_seller)')
@@ -720,8 +740,6 @@ class EntityCreateForm2_seller(forms.Form):
     return representative
 
   def clean_tel_entity(self):
-    if self.userType2 == 1: return None # 個人の時には値はNone
-
     tel_entity = str(self.cleaned_data['tel_entity'])
     tel_entity = tel_entity.translate(tran_zen_han)
     tel_entity = unicodedata.normalize('NFKC', ''.join(re.findall('[0-9０-９]+', tel_entity)))

@@ -816,7 +816,7 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
   def get(self, request, *args, **kwargs):
 
     tx = QpayTx.objects.select_related(
-      'sendbackInfo_admin','sendbackInfo_buyer').get(pk=self.kwargs['tx_id'])
+      'sellUser', 'sendbackInfo_admin','sendbackInfo_buyer').get(pk=self.kwargs['tx_id'])
 
     self.request.session['tx_id'] = tx.pk
     tx_id = self.request.session.get('tx_id')
@@ -1145,11 +1145,11 @@ class TxInboxView_admin(generic.UpdateView):
 
     # パートナー承認が済み、Qneeが振込を行うデータ
     object_list = QpayTx.objects.select_related('sellEntity', 'sendbackInfo_admin').filter(
-      Q(txStatus=3) | Q(txStatus=4)).order_by('-requested_at')
+      Q(txStatus=3) | Q(txStatus=4)| Q(txStatus=-5)).order_by('-requested_at')
     
     # 確認用
     cnt = QpayTx.objects.select_related('sellEntity').filter(
-      Q(txStatus=3) | Q(txStatus=4)).order_by('-requested_at').count()
+      Q(txStatus=3) | Q(txStatus=4)| Q(txStatus=-5)).order_by('-requested_at').count()
 
     print(f'cnt={cnt} in def get of TxInboxView')
 
@@ -1210,7 +1210,7 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
 
   def get(self, request, *args, **kwargs):
 
-    tx = QpayTx.objects.get(pk=self.kwargs['tx_id'])
+    tx = QpayTx.objects.select_related('sellUser').get(pk=self.kwargs['tx_id'])
     buyEntity = LegalEntity.objects.get(pk=tx.buyEntity_id)
     sellEntity = LegalEntity.objects.get(pk=tx.sellEntity_id)
 
@@ -1320,15 +1320,22 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
           {'step_process': 1,  'tx': tx, 'ba': ba})
 
 
-    elif actionBtn.find('ToRejectTransfer') >= 0:
+    elif actionBtn.find('ToDecline&Withdraw') >= 0:
 
       # 振込処理を謝絶の場合の処理
-      tx.txStatus = -5
-      tx.txStatus_char = "Qnee前払謝絶"
-      tx.sendbackInfo_admin = None
-      tx.sendbackInfo_buyer = None 
-      tx.qnee_declined_at = timezone.now()
-      tx.save()
+      if tx.txStatus != -5:
+        tx.txStatus = -5
+        tx.txStatus_char = "Qnee前払謝絶"
+        tx.sendbackInfo_admin = None
+        tx.sendbackInfo_buyer = None 
+        tx.qnee_declined_at = timezone.now()
+        tx.save()
+
+      else: # 既に謝絶になっているものを撤回
+        tx.txStatus = 3
+        tx.txStatus_char = "Qnee謝絶解除"
+        tx.qnee_declined_at = None
+        tx.save()
 
       context = {
         'step_process': 1, 
