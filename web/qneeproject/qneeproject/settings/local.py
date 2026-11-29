@@ -21,6 +21,22 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 if not SECRET_KEY: SECRET_KEY = 'django-insecure-fallback-dev-key'
 
 
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
+MEDIA_URL = '/media/'              # 240414 追加　本人確認や請求書の画像アップロード用
+MEDIA_ROOT = '/var/www/{}/media'.format(PROJECT_NAME)    
+# 240414追加  本人確認や請求書の画像アップロード用、241124パス変更（現場で使えるDjangoの教科書p148に従う）
+# staticファイルはデフォルトでは、アプリ下のstaticフォルダからしか読み取れない
+# ここで個別に指定することで読み込めるようにする
+
+
 # 開発環境では「http」しか対応していない
 PROTOCOL = os.environ.get('SITE_PROTOCOL', 'http')
 DOMAIN = os.environ.get('SITE_DOMAIN', 'localhost:8000')

@@ -36,7 +36,7 @@ from django.template.loader import render_to_string
 from django.core.signing import dumps, loads, BadSignature, SignatureExpired
 from django.http import HttpResponseBadRequest, HttpResponseRedirect, HttpResponseNotAllowed
 
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 
 from django.contrib import messages
 from django.core.mail import EmailMessage
@@ -57,6 +57,8 @@ from django.db import transaction
 
 from django.core.paginator import Paginator
 from django.core.exceptions import ObjectDoesNotExist
+
+from django.urls import resolve # ページを離れたときセッションデータを削除するとき使う
 
 
 # 以下は2025/02/14時点で参照されていない
@@ -259,20 +261,21 @@ class MyLoginView_buyer(LoginView):
     afterLogin = self.request.POST.get('afterLogin', None)
     if afterLogin is not None and afterLogin != '':
 
-      if self.request.POST['afterLogin'] == 'qpayApprove':
-        return reverse_lazy(
-          'qpay:txApproveDetailPre_buyer',
-          kwargs={'token': self.request.POST['token']})
-
+      
       if self.request.POST['afterLogin'] == 'userAddApply':
 
         return reverse_lazy(
-          'accounts:userAddPre_buyer',
+          'accounts:userAdd_buyer',
           kwargs={'token':self.request.POST['token']})
-
+      
+      if self.request.POST['afterLogin'] == 'qpayApprove':
+        return reverse_lazy(
+          'qpay:txApproveDetail_buyer',
+          kwargs={'token': self.request.POST['token']})
+      
       if self.request.POST['afterLogin'] == 'qpaySendback':
         return reverse_lazy(
-          'qpay:txApproveDetailPre_buyer',
+          'qpay:txApproveDetail_buyer',
           kwargs={'token':self.request.POST['token']})
       
     else:
@@ -327,7 +330,7 @@ class MyLoginView_seller(LoginView):
 
       if self.request.POST['afterLogin'] == 'userAddApply':
         return reverse_lazy(
-          'accounts:userAddPre_seller',
+          'accounts:userAdd_seller',
           kwargs={'token':self.request.POST['token']})
 
       ## ★★ 20260720 テストが必要、txApproveDetail⇒tx
@@ -382,16 +385,23 @@ class MyLoginView_admin(LoginView):
       if self.request.POST['afterLogin'] == 'userAddApply':
 
         return reverse_lazy(
-          'accounts:buyUserAddPre_admin',
+          'accounts:buyUserAdd_admin',
           kwargs={'token':self.request.POST['token']})
         """「token」にはdumps(user.pk)の値を確報 """
-      
+
       if self.request.POST['afterLogin'] == 'corpInfoApply':
 
         return reverse_lazy(
-          'accounts:corpInfoUpdatePre_admin',
+          'accounts:corpInfoUpdate_admin',
           kwargs={'token':self.request.POST['token']})
         """「token」にはdumps(user.pk)の値を確報 """
+
+      if self.request.POST['afterLogin'] == 'txInbox':
+
+        return reverse_lazy(
+          'qpay:txInbox',
+          kwargs={'token':self.request.POST['token']})
+        #「token」にはdumps(tx.pk)の値を格納
 
     else:
 
@@ -513,7 +523,9 @@ class MyPasswordResetConfirmView_admin(LoginRequiredMixin, PasswordResetConfirmV
 
 
 # 25/05/17に追加
-class MyPasswordChangeView_buyer(PasswordChangeView):
+class MyPasswordChangeView_buyer(LoginRequiredMixin, PasswordChangeView):
+
+  login_url = '/accounts/login_buyer/'
 
   """パスワード変更ビュー"""
   form_class = MyPasswordChangeForm
@@ -534,9 +546,10 @@ class MyPasswordChangeView_buyer(PasswordChangeView):
 
 
 # 25/05/17に追加
-class MyPasswordChangeView_seller(PasswordChangeView):
+"""パスワード変更ビュー"""
+class MyPasswordChangeView_seller(LoginRequiredMixin, PasswordChangeView):
 
-  """パスワード変更ビュー"""
+  login_url = '/accounts/login_seller/'
   form_class = MyPasswordChangeForm
   template_name = 'accounts/seller/passwordChange.html'
 
@@ -555,9 +568,10 @@ class MyPasswordChangeView_seller(PasswordChangeView):
 
 
 # 25/05/17に追加
-class MyPasswordChangeView_admin(PasswordChangeView):
+"""パスワード変更ビュー"""
+class MyPasswordChangeView_admin(LoginRequiredMixin, PasswordChangeView):
 
-  """パスワード変更ビュー"""
+  login_url = '/accounts/login_admin/'
   form_class = MyPasswordChangeForm
   template_name = 'accounts/admin/passwordChange.html'
 
@@ -1173,11 +1187,10 @@ class EntityCreateView_buyer(generic.CreateView):
       print(f'ここまで来てる6 例外（post in class EntityCreateView_buyer）')
 
 
+" 25/01/08 利用規約に同意するためのビュー  "
+class AgreementConfirmView_buyer(LoginRequiredMixin, generic.CreateView):
 
-class AgreementConfirmView_buyer(generic.CreateView):
-
-  " 25/01/08 利用規約に同意するためのビュー  "
-
+  login_url = '/accounts/login_buyer/'
   model = LegalEntity
   form_class = AgreementConfirmForm_buyer
   template_name = 'accounts/buyer/agreementConfirm.html'
@@ -1848,8 +1861,9 @@ class EntityCreateView_seller(generic.CreateView):
 
 
 """25/01/10 利用規約に同意するためのビュー"""
-class AgreementConfirmView_seller(generic.UpdateView):
+class AgreementConfirmView_seller(LoginRequiredMixin, generic.UpdateView):
 
+  login_url = '/accounts/login_seller/'
   model = LegalEntity
   form_class = AgreementConfirmForm_seller
   template_name = 'accounts/seller/agreementConfirm.html'
@@ -2012,38 +2026,34 @@ class AgreementConfirmView_seller(generic.UpdateView):
 
       return TemplateResponse(request,'accounts/seller/login.html', {'form':MyLoginForm}) 
 
-
-    return HttpResponseBadRequest()  # 基本的にはここには来ない
-
-
-class UserAddPreView_buyer(LoginRequiredMixin, generic.TemplateView):
-
-  " 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
-  " tokenをapplyUser_idに変換して、UserAddView_buyerを呼ぶ "
-
-  login_url = '/accounts/login_buyer/'
-  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
-
-  def get(self, request, *args, **kwargs):
-  
-    try:
-      token_applyUserID = self.kwargs.get('token')    # URLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）   
-      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
-      #self.request.session['applyUser_id'] = applyUser_id
-
-    except SignatureExpired:
-      return HttpResponseBadRequest()
-
-    #tokenが間違っている
-    except BadSignature:
-      return HttpResponseBadRequest()
-
-    return HttpResponseRedirect(
-      reverse_lazy('accounts:userAdd_buyer', kwargs={'applyUser_id': applyUser_id}))
+#
+#    return HttpResponseBadRequest()  # 基本的にはここには来ない
+#
+#
+#class UserAddPreView_buyer(LoginRequiredMixin, generic.TemplateView):
+#
+#  " 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
+#  " tokenをapplyUser_idに変換して、UserAddView_buyerを呼ぶ "
+#
+#  login_url = '/accounts/login_buyer/'
+#  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
+#
+#def get(self, request, *args, **kwargs):
+#
+#    try:
+#        token_applyUserID = self.kwargs.get('token')
+#        applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
+#        # セッションに保存（ブラウザのCookie経由でサーバー側が安全に保持）
+#        self.request.session['applyUser_id'] = applyUser_id
+#    except (SignatureExpired, BadSignature):
+#        return HttpResponseBadRequest()
+#
+#    # URLにIDを含めない
+#    return HttpResponseRedirect(reverse_lazy('accounts:userAdd_buyer'))
   
 
 class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
-
+  
   """ 承認者がユーザー参加を承認するためのビュー """
   """ ビューの呼ばれかたは下記①② """
   """ ① 承認者が受領したメール内のリンクから処理（flag_frWhere==1） """
@@ -2053,25 +2063,46 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
 
   login_url = '/accounts/login_buyer/'
   model = CustomUser
+  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
 
   """ 承認者が受領したメール内のリンクから呼ばれる """
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
-    loginUser = UserModel.objects.get(email=self.request.user)
+    try:
+      token_applyUserID = self.kwargs.get('token')
+      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
+      self.request.session['applyUser_id'] = applyUser_id
 
-    try: # applyUser_idの指定がある場合
-      applyUser_id = self.kwargs.get('applyUser_id')
-      applyUser = UserModel.objects.get(pk=applyUser_id)
-      print(f'applyUser={applyUser} in UserAddView_buyer')
+    except BadSignature:
+        return HttpResponseBadRequest("不正なリクエストです。")
+    
+    except SignatureExpired:
+        return HttpResponseBadRequest("時間切れです。")
+    
+    loginUser = UserModel.objects.get(email=self.request.user)
+    applyUser_id = self.request.session.get('applyUser_id', None)
+
+    if applyUser_id is not None:
+      applyUser = get_object_or_404(
+        UserModel.objects.select_related('entity'),
+        pk=applyUser_id, 
+        entity=loginUser.entity
+      )
+      
+      # もしPOST処理時にも applyUser_id を使う場合は pop ではなく get にする
+      # self.request.session['applyUser_id'] = applyUser_id 
+
       self.request.session['flag_frWhere'] = 1
       context = {
         'loginUser': loginUser,
         'applyUser': applyUser,
       }
       return TemplateResponse(request, 'accounts/buyer/userAdd.html', context)
+
     
-    except: # mypage経由で来る場合（applyUser_idの指定がない場合）
+    else:
+      """ mypage経由で来る場合（セッションにapplyUser_idが保存されていない場合） """
 
       self.request.session['flag_frWhere'] = 2
 
@@ -2094,10 +2125,11 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
 
 
   def post(self, request, **kwargs):
-
+    
     next = self.request.POST.get('next', '')
 
-    if next.find('ToEditPermission') >=0: # リストで選択されたユーザーの設定を表示する
+    """ 参加承認画面の「権限編集」が押されたとき """
+    if next.find('ToEditPermission') >=0:
 
       editedUser = UserModel.objects.get(pk=next.split('_')[1])
 
@@ -2108,15 +2140,16 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
         'form': PermissionUpdateForm_buyer(),
       }
       return TemplateResponse(request, 'accounts/buyer/permissionUpdate.html', context)
-    
 
+
+    loginUser = UserModel.objects.get(email=self.request.user)    
+    applyUser_id = self.request.session.get('applyUser_id', None)
+    applyUser = UserModel.objects.get(pk=applyUser_id)   
+
+    """ 参加承認画面の「承認」が押されたとき """
     if next.find('ToApproveUser') >= 0:
       print(f'pass1 if ToApproveUser in UserAddView_buyer')
 
-      loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.get(pk=next.split('_')[1])
-      #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
-      print(f'pass0')
       if applyUser.status == 1 or applyUser.status == -3:
         print(f'pass1')
 
@@ -2236,13 +2269,10 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
       print(f'pass2 if ToRefuseUser in UserAddView_buyer')
 
       form_ReasonComment = ReasonCommentForm(self.request.POST)
-      loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.get(pk=next.split('_')[1])
-      #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
 
-      #applyUser.status = -3
-      #applyUser.status_char = "否認済み"
-      #applyUser.save()
+      applyUser.status = -3
+      applyUser.status_char = "パートナー否認済み"
+      applyUser.save()
 
       # 初期値として空の辞書またはデフォルト値を設定
       context = {'message': ''} 
@@ -2300,30 +2330,31 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
     
     print(f'pass2 本当はここは通らないんだけど！ in UserAddView_buyer')
 
-
-" 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
-" tokenをapplyUser_idに変換して、UserAddView_sellerを呼ぶ "
-class UserAddPreView_seller(LoginRequiredMixin, generic.TemplateView):
-
-  login_url = '/accounts/login_seller/'
-  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
-
-  def get(self, request, *args, **kwargs):
-
-    try:
-      token_applyUserID = self.kwargs.get('token')    # URLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）   
-      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
-      self.request.session['applyUser_id'] = applyUser_id
-      
-    except SignatureExpired:
-      return HttpResponseBadRequest()
-
-    #tokenが間違っている
-    except BadSignature:
-      return HttpResponseBadRequest()
-
-    return HttpResponseRedirect(
-      reverse_lazy('accounts:userAdd_seller', kwargs={'applyUser_id': applyUser_id}))
+    
+    
+#" 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
+#" tokenをapplyUser_idに変換して、UserAddView_sellerを呼ぶ "
+#class UserAddPreView_seller(LoginRequiredMixin, generic.TemplateView):
+#
+#  login_url = '/accounts/login_seller/'
+#  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
+#
+#  def get(self, request, *args, **kwargs):
+#
+#    try:
+#      token_applyUserID = self.kwargs.get('token')    # URLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）   
+#      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
+#      self.request.session['applyUser_id'] = applyUser_id
+#      
+#    except SignatureExpired:
+#      return HttpResponseBadRequest()
+#
+#    #tokenが間違っている
+#    except BadSignature:
+#      return HttpResponseBadRequest()
+#
+#    return HttpResponseRedirect(
+#      reverse_lazy('accounts:userAdd_seller', kwargs={'applyUser_id': applyUser_id}))
 
 
 " ゲスト内でユーザーを追加する場合の処理 "
@@ -2339,17 +2370,34 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
 
   login_url = '/accounts/login_seller/'
   model = CustomUser
+  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
-    loginUser = UserModel.objects.get(email=self.request.user)
-
     try:
-      print(f'pass1 get try in UserAddView_seller')
+      token_applyUserID = self.kwargs.get('token')
+      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
+      self.request.session['applyUser_id'] = applyUser_id
 
-      applyUser_id = self.kwargs.get('applyUser_id')
-      applyUser = UserModel.objects.select_related('entity').get(pk=applyUser_id)
+    except BadSignature:
+        return HttpResponseBadRequest("不正なリクエストです。")
+    
+    except SignatureExpired:
+        return HttpResponseBadRequest("時間切れです。")
+
+  
+    loginUser = UserModel.objects.get(email=self.request.user)
+    applyUser_id = self.request.session.get('applyUser_id', None)
+
+    if applyUser_id is not None:
+
+      applyUser = get_object_or_404(
+        UserModel.objects.select_related('entity'),
+        pk=applyUser_id, 
+        entity=loginUser.entity
+      )
+
 
       self.request.session['flag_frWhere'] = 1 # メール内のURLから処理を行う場合
       context = {
@@ -2358,7 +2406,8 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
       }
       return TemplateResponse(request, 'accounts/seller/userAdd.html', context)
 
-    except:
+    else:
+      """ mypage経由で来る場合（セッションにapplyUser_idが保存されていない場合） """
 
       print(f'pass1 get except in UserAddView_seller')
 
@@ -2559,30 +2608,31 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
 
 
 
-class BuyUserAddPreView_admin(LoginRequiredMixin, generic.TemplateView):
-
-  " 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
-  " tokenをapplyUser_idに変換して、BuyUserAddView_adminを呼ぶ "
-
-  login_url = '/accounts/login_admin/'
-  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
-
-  def get(self, request, *args, **kwargs):
-  
-    try:
-      token_applyUserID = self.kwargs.get('token')    # URLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）   
-      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
-      self.request.session['applyUser_id'] = applyUser_id
-
-    except SignatureExpired:
-      return HttpResponseBadRequest()
-
-    #tokenが間違っている
-    except BadSignature:
-      return HttpResponseBadRequest()
-
-    return HttpResponseRedirect(
-      reverse_lazy('accounts:buyUserAdd_admin', kwargs={'applyUser_id': applyUser_id}))
+#class BuyUserAddPreView_admin(LoginRequiredMixin, generic.TemplateView):
+#
+#  " 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
+#  " tokenをapplyUser_idに変換して、BuyUserAddView_adminを呼ぶ "
+#
+#  login_url = '/accounts/login_admin/'
+#  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
+#
+#
+#  def get(self, request, *args, **kwargs):
+#  
+#    try:
+#      token_applyUserID = self.kwargs.get('token')    # URLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）   
+#      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
+#      self.request.session['applyUser_id'] = applyUser_id
+#
+#    except SignatureExpired:
+#      return HttpResponseBadRequest()
+#
+#    #tokenが間違っている
+#    except BadSignature:
+#      return HttpResponseBadRequest()
+#
+#    return HttpResponseRedirect(
+#      reverse_lazy('accounts:buyUserAdd_admin', kwargs={'applyUser_id': applyUser_id}))
   
 
 class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
@@ -2603,11 +2653,14 @@ class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
 
     loginUser = UserModel.objects.get(email=self.request.user)
 
-    try: # applyUser_idの指定がある場合
+    applyUser_id = self.request.session.get('applyUser_id', None)
 
-      applyUser_id = self.kwargs.get('applyUser_id')
-      applyUser = UserModel.objects.select_related('entity').get(pk=applyUser_id)
-
+    if applyUser_id is not None:
+      applyUser = get_object_or_404(
+        UserModel.objects.select_related('entity'),
+        pk=applyUser_id, 
+        entity=loginUser.entity
+      )
       print(f'applyUser={applyUser} applyUser.status={applyUser.status} def get in BuyUserAddView_admin')
 
       self.request.session['flag_frWhere'] = 1
@@ -2616,8 +2669,10 @@ class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
         'applyUser': applyUser,
       }
       return TemplateResponse(request, 'accounts/admin/buyUserAdd.html', context)
+
     
-    except: # mypage経由で来る場合（applyUser_idの指定がない場合）
+    else:
+      """ mypage経由で来る場合（セッションにapplyUser_idが保存されていない場合） """
 
       self.request.session['flag_frWhere'] = 2
 
@@ -2771,7 +2826,7 @@ class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
       applyUser = UserModel.objects.get(pk=next.split('_')[1])
 
       applyUser.status = -3
-      applyUser.status_char = "否認済み"
+      applyUser.status_char = "Qnee否認済み"
 
       applyUser.save()
 
@@ -3107,9 +3162,9 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
   """ 未対応 ① ユーザーが受領するメール内のリンクから対応するとき（flag_frWhere==1） """
   """ ② ユーザーの各種設定から対応するとき（flag_frWhere==2） """
 
+  login_url = '/accounts/login_seller/'  # LoginRequiredMixinで弾かれたとの遷移画面
   model = CustomUser
   template_name = 'accounts/seller/accountDelete.html' # TemplateViewの標準的な指定方法
-  login_url = '/accounts/login_seller/'  # LoginRequiredMixinで弾かれたとの遷移画面
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
@@ -3426,7 +3481,10 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
 
 """ ① mypageから「ユーザーごとの権限」を確認・編集する """
 """ ② ユーザー追加時の権限設定の対応（def postでの対応） """
-class PermissionSetsView_buyer(generic.View):
+class PermissionSetsView_buyer(LoginRequiredMixin, generic.View):
+
+  login_url = '/accounts/login_buyer/'
+  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
@@ -3450,13 +3508,14 @@ class PermissionSetsView_buyer(generic.View):
 
   def post(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
+    """ permmisionUpdata.htmlにおける「編集終わり」の後の処理 """
     next1 = self.request.POST.get('next1', None)
-
     if next1 != None:
 
       if next1.find('Edit') >=0: # リストで選択されたユーザーの設定を表示する
 
-        editedUser = UserModel.objects.get(pk=next1.split('_')[1])
+        editedUser_id = loads(next1.split('_')[1], max_age=self.timeout_seconds)
+        editedUser = UserModel.objects.get(pk=editedUser_id)
 
         init_dict = {
         } # テンプレートでは「editedUser」の情報を基にJavaScriptでトグルを操作
@@ -3475,20 +3534,24 @@ class PermissionSetsView_buyer(generic.View):
       " ① PermissionSet：マイページからの権限変更 "
       " ② PermissionSetWhenJoining：ユーザー追加時の権限設定 "
 
-      if next2.find('PermissionSet') >= 0:
+      if next2.find('PermissionSet') >= 0: # ①②共通
 
-        editedUser = UserModel.objects.get(pk=next2.split('_')[1])
+        editedUser_id = loads(next2.split('_')[1], max_age=self.timeout_seconds)
+        editedUser = UserModel.objects.get(editedUser_id)
+        loginUser = UserModel.objects.get(email=self.request.user)
 
         char_canApproveAll = self.request.POST.get('canApproveAll', None)
         char_canApproveChg = self.request.POST.get('canApproveChg', None)
         char_canApproveQpay = self.request.POST.get('canApproveQpay', None)
 
-        """ 「すべての権限」を持つ人は一人は残すようにする """
+
         if next2.find('WhenJoining') >= 0: # 新規ユーザー追加のとき
 
           cnt_canApproveAll = UserModel.objects.filter(
             entity=editedUser.entity, is_active=True, canApproveAll=True).count()
 
+          # 唯一の権限者の権限を無くそうとしたときはエラー
+          # マイページから来たときと条件が異なることに留意
           if cnt_canApproveAll == 0 and \
             editedUser.canApproveAll == False:
 
@@ -3501,12 +3564,37 @@ class PermissionSetsView_buyer(generic.View):
               }
               return TemplateResponse(request, 'accounts/buyer/permissionUpdate.html', context)
 
-        else: # マイページの設定画面からの場合（from settings.html）
+
+          if char_canApproveAll == "True":
+            editedUser.canApproveAll = True
+          else: editedUser.canApproveAll = False
+
+          if char_canApproveChg == "True":
+            editedUser.canApproveChg = True
+            print(f'pass1 canApproveChg={char_canApproveChg}')
+          else:
+            editedUser.canApproveChg = False
+            print(f'pass2 canApproveChg={char_canApproveChg}')
+
+
+          if char_canApproveQpay == "True":
+            editedUser.canApproveQpay = True
+          else: editedUser.canApproveQpay = False
+
+          editedUser.save()
+
+          return HttpResponseRedirect(
+            reverse_lazy('accounts:userAdd_buyer', kwargs={'token': dumps(editedUser.pk)})) 
+
+
+        else:
+          """ マイページの設定画面からの場合（from settings.html） """
 
           cnt_canApproveAll = UserModel.objects.filter(
             entity=editedUser.entity, is_active=True, canApproveAll=True).count()
 
           # 唯一の権限者の権限を無くそうとしたときはエラー
+          # ユーザー参加時の場合と条件が異なることに留意
           if editedUser.canApproveAll == True and cnt_canApproveAll == 1:
             if char_canApproveAll != "True":
               messages.add_message(self.request,
@@ -3519,27 +3607,23 @@ class PermissionSetsView_buyer(generic.View):
               return TemplateResponse(request, 'accounts/buyer/permissionUpdate.html', context)
 
 
-        if char_canApproveAll == "True":
-          editedUser.canApproveAll = True
-        else: editedUser.canApproveAll = False
+          if char_canApproveAll == "True":
+            editedUser.canApproveAll = True
+          else: editedUser.canApproveAll = False
 
-        if char_canApproveChg == "True":
-          editedUser.canApproveChg = True
-          print(f'pass1 canApproveChg={char_canApproveChg}')
-        else:
-          editedUser.canApproveChg = False
-          print(f'pass2 canApproveChg={char_canApproveChg}')
+          if char_canApproveChg == "True":
+            editedUser.canApproveChg = True
+            print(f'pass1 canApproveChg={char_canApproveChg}')
+          else:
+            editedUser.canApproveChg = False
+            print(f'pass2 canApproveChg={char_canApproveChg}')
 
 
-        if char_canApproveQpay == "True":
-          editedUser.canApproveQpay = True
-        else: editedUser.canApproveQpay = False
+          if char_canApproveQpay == "True":
+            editedUser.canApproveQpay = True
+          else: editedUser.canApproveQpay = False
 
-        editedUser.save()
-
-        loginUser = UserModel.objects.get(email=self.request.user)
-
-        if next2.find('WhenJoining') == -1: # 通常の権限設定の場合
+          editedUser.save()
 
           entity = LegalEntity.objects.get(pk=editedUser.entity_id)
           entityUsers = entity.entity_users.all()
@@ -3550,14 +3634,13 @@ class PermissionSetsView_buyer(generic.View):
           }
           return TemplateResponse(request, 'accounts/buyer/permissionList.html', context)
 
-        else: # ユーザー参加承認時の権限設定の場合
-    
-          return HttpResponseRedirect(
-            reverse_lazy('accounts:userAdd_buyer', kwargs={'applyUser_id': editedUser.id}))
 
 
 """ mypageから「ユーザーごとの権限」を確認・編集する """
-class PermissionSetsView_seller(generic.View):
+class PermissionSetsView_seller(LoginRequiredMixin, generic.View):
+
+  login_url = '/accounts/login_seller/'
+  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
@@ -3665,7 +3748,10 @@ class PermissionSetsView_seller(generic.View):
 
 
 """ mypageから「ユーザーごとの権限」を確認・編集する """
-class PermissionSetsView_admin(generic.View):
+class PermissionSetsView_admin(LoginRequiredMixin, generic.View):
+
+  login_url = '/accounts/login_admin/'
+  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
@@ -3780,11 +3866,11 @@ class PermissionSetsView_admin(generic.View):
 
 
 """ログインした後に呼ばれるビュー"""
-class MyPageView_admin(generic.DetailView):
+class MyPageView_admin(LoginRequiredMixin, generic.DetailView):
 
+  login_url = '/accounts/login_admin/'
   model = CustomUser
   template_name = "accounts/admin/mypage.html"
-
   
   def get(self, request, *args, **kwargs):
     if request.method != "GET":
@@ -3849,11 +3935,11 @@ class MyPageView_admin(generic.DetailView):
 
 
 """ログインした後に呼ばれるビュー"""
-class MyPageView_buyer(generic.DetailView):
+class MyPageView_buyer(LoginRequiredMixin, generic.DetailView):
 
+  login_url = '/accounts/login_buyer/'
   model = CustomUser
   template_name = "accounts/buyer/mypage.html"
-  #form_class = MyPageForm_buyer
   
   def get(self, request, *args, **kwargs):
 
@@ -3943,11 +4029,11 @@ class MyPageView_buyer(generic.DetailView):
 
 
 """ログインした後に呼ばれるビュー"""
-class MyPageView_seller(generic.DetailView):
+class MyPageView_seller(LoginRequiredMixin, generic.DetailView):
 
+  login_url = '/accounts/login_seller/'
   model = CustomUser
   template_name = "accounts/seller/mypage.html"
-  #form_class = MyPageForm_seller
   
   def get(self, request, *args, **kwargs):
 
@@ -4035,7 +4121,7 @@ class BankAccountCreateView_before(LoginRequiredMixin, generic.TemplateView):
     return HttpResponseRedirect(reverse('accounts:bankAccountCreate', kwargs={'tx_id': tx_id}))
   
 
-class BankAccountCreateView(generic.CreateView):
+class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
 
   login_url = '/accounts/login_seller/'
   model = BankAccount
@@ -4456,7 +4542,9 @@ class BankAccountCreateView(generic.CreateView):
 
 
 """メインメニューから呼ばれる登録情報変更ビュー"""
-class SettingsView_buyer(generic.DetailView):
+class SettingsView_buyer(LoginRequiredMixin, generic.DetailView):
+
+  login_url = '/accounts/login_buyer/'
 
   def get(self, request, *args, **kwargs):
 
@@ -4498,8 +4586,10 @@ class SettingsView_buyer(generic.DetailView):
 
 
 """メインメニューから呼ばれる登録情報変更ビュー"""
-class SettingsView_seller(generic.DetailView):
-  
+class SettingsView_seller(LoginRequiredMixin, generic.DetailView):
+
+  login_url = '/accounts/login_seller/'
+
   def get(self, request, *args, **kwargs):
 
     try:  # 通常ケース（管理画面がログアウトされていないとワークせずエラーケースに）
@@ -4527,8 +4617,10 @@ class SettingsView_seller(generic.DetailView):
 
 
 """メインメニューから呼ばれる設定ビュー"""
-class SettingsView_admin(generic.DetailView):
-  
+class SettingsView_admin(LoginRequiredMixin, generic.DetailView):
+
+  login_url = '/accounts/login_admin/'
+
   def get(self, request, *args, **kwargs):
 
     try:  # 通常ケース（管理画面がログアウトされていないとワークせずエラーケースに）
@@ -4564,7 +4656,9 @@ class SettingsView_admin(generic.DetailView):
 
 # ★★ 2026/04/29編集開始 ユーザー・エンティティの内容を変更する場合のビュー
 
-class ProfileEditView_buyer(generic.UpdateView):
+class ProfileEditView_buyer(LoginRequiredMixin, generic.UpdateView):
+
+  login_url = '/accounts/login_buyer/'
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
@@ -4995,7 +5089,9 @@ class ProfileEditView_buyer(generic.UpdateView):
         return TemplateResponse(self.request, 'accounts/buyer/mypage.html', {})
 
 
-class ProfileEditView_seller(generic.UpdateView):
+class ProfileEditView_seller(LoginRequiredMixin, generic.UpdateView):
+
+  login_url = '/accounts/login_seller/'
 
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
   

@@ -1,169 +1,144 @@
-// class="js-loading" を持つすべてのフォームを取得
-const submits = document.querySelectorAll('.js-loading');
+はい、python-magic（libmagic）を使ってファイルの中身（マジックナンバー）からMIMEタイプをチェックすることを強く推奨します。 拡張子だけの制限では、悪意あるユーザーが拡張子を .jpg などに書き換えた実行ファイルやHTML/SVG（XSSの原因）をアップロードするのを防げないためです。
+Linux環境とDjangoでの安全な実装方針をまとめます。
 
-// 要素が存在する場合のみ、すべてのフォームにイベントを設定
-if (submits.length > 0) {
-  submits.forEach(function(form) {
-    form.addEventListener('submit', function(e) {
-      // 【追加1】すでに送信中なら処理を中断して二重送信を防ぐ
-      if (form.dataset.submitted === 'true') {
-        e.preventDefault();
-        return;
-      }
-      form.dataset.submitted = 'true';
+1. なぜ python-magic を使うべきか（多層防御）
 
-      // 既存のローディング表示処理
-      const loadingEl = document.getElementById('loading');
-      if (loadingEl) {
-        loadingEl.style.display = 'block';
-      }
+拡張子チェックやブラウザが送ってくる Content-Type（file.content_type）は、ユーザー側で簡単に偽装できます。python-magic を使うと、ファイルの先頭バイト（マジックナンバー）を解析して実際のファイル形式を判定できます。
 
-      // 【追加2】押されたボタンの name と value を hidden で保持（複数ボタン対策）
-      const submitter = e.submitter;
-      if (submitter && submitter.name) {
-        // 戻るボタン等で重複しないよう、既存のクローンがあれば削除
-        const oldHidden = form.querySelector('.js-submitter-hidden');
-        if (oldHidden) oldHidden.remove();
+チェック方法	安全性	特徴
+拡張子のみ	低い	ファイル名の書き換えだけで突破される。
+Magicライブラリ	高い	バイナリの中身を見て判定するため偽装が困難。
+画像ライブラリ (Pillow)	非常に高い	画像として実際にデコードできるか検証できる。
 
-        const hiddenInput = document.createElement('input');
-        hiddenInput.type = 'hidden';
-        hiddenInput.name = submitter.name;
-        hiddenInput.value = submitter.value;
-        hiddenInput.className = 'js-submitter-hidden';
-        form.appendChild(hiddenInput);
-      }
 
-      // 【追加3】このフォーム内のすべての送信ボタンを無効化
-      const buttons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
-      buttons.forEach(function(btn) {
-        btn.disabled = true;
-      });
-    });
-  });
+2. Linux + Django での実装例
+
+Linux環境ではOS側のライブラリ（libmagic）とPythonパッケージ（python-magic）の両方が必要です。
+
+① インストール（Ubuntu / Debian系の例）
+
+bash
+sudo apt-get update && sudo apt-get install -y libmagic1
+pip install python-magic
+コードは注意してご使用ください。
+(※ RHEL / CentOS / AlmaLinux系の場合は sudo dnf install file-libs)
+
+② Djangoのバリデータ実装例
+
+forms.py や models.py で使えるカスタムバリデータを作成します。
+python
+import magic
+from django.core.exceptions import ValidationError
+
+# 許可するMIMEタイプ（SVGはXSSリスクがあるため通常は除外）
+ALLOWED_IMAGE_MIMES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+]
+
+def validate_image_file(file):
+    # 先頭2048バイトだけ読み込んでMIMEタイプを判定（メモリ節約）
+    initial_pos = file.tell()
+    file.seek(0)
+    mime_type = magic.from_buffer(file.read(2048), mime=True)
+    file.seek(initial_pos) # 必ずファイルポインタを元に戻す
+
+    if mime_type not in ALLOWED_IMAGE_MIMES:
+        raise ValidationError(
+            f'許可されていないファイル形式です（検出された形式: {mime_type}）。'
+        )
+コードは注意してご使用ください。
+
+3. さらに安全性を高めるためのベストプラクティス
+
+python-magic とあわせて、以下の対策を行うとより盤石になります。
+• Django標準の ImageField を使う
+Djangoの ImageField は内部で Pillow を使用しており、ファイルが有効な画像データとして開けるかを検証してくれます。ImageField ＋ python-magic の組み合わせが非常に強力です。
+• SVGファイルに注意する
+SVGはテキストベースのXMLであり、中にJavaScriptを埋め込めるため、許可するとXSS（クロスサイトスクリプティング）の温床になります。特別な理由がなければ許可リストから外してください。
+• 保存時のファイル名をランダム化する
+ユーザーがアップロードした元のファイル名は使わず、uuid.uuid4() などで一意のファイル名を生成し、MIMEタイプに合った正しい拡張子をサーバー側で付与して保存します。
+• 画像の再エンコード（無害化）
+余裕があれば、アップロードされた画像を Pillow で一度開いて再保存（またはリサイズ）すると、画像のメタデータ（Exif）に仕込まれた不正なペイロードも除去できます。
+
+
+
+＜画像ファイルの取扱い＞
+ご提示いただいたコードでは、PDFも許可されているため ImageField ではなく FileField を使われており、なおさら python-magic によるMIMEタイプチェックが重要になります。
+また、現在の user_directory_path にはいくつかセキュリティ・運用上の改善点（元の filename をそのまま結合している点や、新規作成時に instance.id が None になる問題など）が見受けられます。
+これらをすべて解決した、そのまま置き換え可能な実装例を以下に示します。
+
+1. 改善のポイント
+
+• python-magic による内容検証：拡張子だけでなく、ファイルの先頭バイトから実際の形式（JPEG, PNG, PDF）を検証します。
+• ファイル名のサニタイズ（無害化）：time_stamp + filename のようにユーザーが付けた元のファイル名をそのまま使うと、日本語や特殊文字による文字化け・URL不具合の原因になります。元の拡張子（小文字化）だけを残し、ファイル名自体はUUID等に置き換えるのが安全です。
+• instance.id が None になる問題の回避：新規レコード作成（save() 前）のタイミングでは instance.id がまだ確定しておらず txNone になってしまいます。instance.id or 'new' とするか、日時とUUIDで一意性を担保します。
+
+2. 修正後のコード例（models.py）
+
+python
+import os
+import uuid
+import magic
+from django.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from django.core.validators import FileExtensionValidator
+from django.core.exceptions import ValidationError
+
+# 許可するMIMEタイプと拡張子の対応表
+ALLOWED_EVIDENCE_MIMES = {
+    'image/jpeg': ['.jpg', '.jpeg'],
+    'image/png': ['.png'],
+    'application/pdf': ['.pdf'],
 }
 
-// 【追加4】ブラウザの「戻る」ボタンで戻った際に、ローディング表示とボタンを元に戻す
-window.addEventListener('pageshow', function(event) {
-  if (event.persisted) {
-    const loadingEl = document.getElementById('loading');
-    if (loadingEl) {
-      loadingEl.style.display = 'none';
-    }
-    document.querySelectorAll('.js-loading').forEach(function(form) {
-      form.dataset.submitted = 'false';
-      form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function(btn) {
-        btn.disabled = false;
-      });
-    });
-  }
-});
+def validate_evidence_file(file):
+    """python-magicを使ってファイルの実際のMIMEタイプと拡張子の整合性を検証する"""
+    initial_pos = file.tell()
+    file.seek(0)
+    mime_type = magic.from_buffer(file.read(2048), mime=True)
+    file.seek(initial_pos)
 
+    if mime_type not in ALLOWED_EVIDENCE_MIMES:
+        raise ValidationError(
+            _('許可されていないファイル形式です（検出された形式: %(mime)s）。JPG, PNG, PDFのみアップロード可能です。'),
+            params={'mime': mime_type},
+        )
 
-from django.db import models
-from django.conf import settings
+    # 偽装防止：中身（MIME）と拡張子が一致しているかもチェック（例：PDFの中身なのに.jpg拡張子を弾く）
+    ext = os.path.splitext(file.name)[1].lower()
+    if ext not in ALLOWED_EVIDENCE_MIMES[mime_type]:
+        raise ValidationError(
+            _('ファイルの内容と拡張子が一致しません。正しい拡張子のファイルをアップロードしてください。')
+        )
 
-class UserStatusLog(models.Model):
-    """ユーザーの参加否認・退会などの状態を記録するモデル"""
+def user_directory_path(instance, filename):
+    """安全なファイル名を生成して保存パスを返す"""
+    now = timezone.now()  # Django標準のtimezone.now()を推奨
+    date_dir = now.strftime('%Y%m%d_%H-%M-%S')
+    time_stamp = now.strftime('%H-%M-%S_')
+    
+    # 元のファイル名は使わず、拡張子だけ取得してUUIDで一意なファイル名にする
+    ext = os.path.splitext(filename)[1].lower()
+    safe_filename = f"{time_stamp}{uuid.uuid4().hex[:12]}{ext}"
+    
+    user_directory = os.path.join(date_dir, safe_filename)
+    tx_id = instance.id if instance.id else 'temp'
+    
+    return f"upload/entity{instance.sellEntity_id}_tx{tx_id}/{user_directory}"
 
-    class StatusChoices(models.TextChoices):
-        JOINED = 'joined', '参加承認'
-        ADDED = 'added', '追加承認'
-        REJECTED = 'rejected', '参加否認'
-        WITHDRAWN = 'withdrawn', '退会'
-
-    # ユーザーとの紐付け（退会・否認後もログを残すため、SET_NULLやPROTECTを推奨）
-    # Custom Userモデルを使用している場合は settings.AUTH_USER_MODEL を指定
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
+class QpayTx(models.Model):
+    evidence = models.FileField(
+        _('ご報酬の証明（請求書など）'),
+        upload_to=user_directory_path,
+        validators=[
+            FileExtensionValidator(['jpg', 'png', 'jpeg', 'pdf']),
+            validate_evidence_file,  # Magicによる検証を追加
+        ],
         null=True,
-        blank=True,
-        related_name='status_logs',
-        verbose_name='ユーザー'
+        blank=True,  # フォームで任意入力にする場合はblank=Trueも併用を推奨
+        default=None
     )
-
-    # ユーザーが削除された場合でも、当時の情報を残すためのバックアップフィールド
-    username_backup = models.CharField('当時のユーザー名/メールアドレス', max_length=150, blank=True)
-
-    # アクションの種類（否認か、退会か）
-    status_type = models.CharField('状態タイプ', max_length=20, choices=StatusChoices.choices)
-
-    # 理由（否認理由や、退会アンケートの理由など）
-    reason = models.TextField('理由・備考', blank=True, null=True)
-
-    # 誰が操作したか（退会は本人、否認は管理者など）
-    by_user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='triggered_logs',
-        verbose_name='操作実行者'
-    )
-
-    # 記録日時
-    created_at = models.DateTimeField('記録日時', auto_now_add=True)
-
-    class Meta:
-        verbose_name = 'ユーザー状態履歴'
-        verbose_name_plural = 'ユーザー状態履歴'
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.username_backup or self.user} - {self.get_status_type_display()} ({self.created_at})"
-
-
-# 否認処理のViewやロジック内
-UserStatusLog.objects.create(
-    user=pending_user, # 申請中のユーザーオブジェクト
-    username_backup=pending_user.email, # または username
-    status_type=UserStatusLog.StatusChoices.REJECTED,
-    reason="利用規約に合致しないアカウントのため",
-    by_user=request.user # 操作した管理者
-)
-# この後、必要に応じて pending_user.delete() などを行う
-
-# 退会処理のViewやロジック内
-UserStatusLog.objects.create(
-    user=request.user,
-    username_backup=request.user.email,
-    status_type=UserStatusLog.StatusChoices.WITHDRAWN,
-    reason=request.POST.get('withdrawal_reason', ''), # 退会フォームの理由など
-    by_user=request.user # 本人
-)
-
-# 送信元を自由に設定できてないときのAI回答 261111
-
-メールの設定内容を共有いただきありがとうございます。
-原因が完全に特定できました。GmailのSMTPサーバー（smtp.gmail.com）の仕様による制限です。
-Googleのセキュリティ仕様により、Django側（プログラム側）で送信元（From）に contact@qnee.net を指定しても、SMTP認証に使用している EMAIL_HOST_USER（shuichiro4@gmail.com）に強制的に書き換えられる仕組みになっています。これはプログラムのバグではなく、Google側のなりすまし防止対策です。
-これを回避して contact@qnee.net から送信されたように見せるには、主に2つの解決策があります。
-
-解決策1：Gmailの設定で「別名（エイリアス）」として登録する（一番手軽）
-
-shuichiro4@gmail.com のアカウントに対して、「私は contact@qnee.net の所有者でもある」とGoogleに認証させることで、Gmail経由でもそのアドレスをFromとして送信できるようになります。
-1. ブラウザで shuichiro4@gmail.com のGmailにログインします。
-2. 右上の 設定（歯車マーク） ＞ 「すべての設定を表示」 をクリックします。
-3. 「アカウントとインポート」 タブを開きます。
-4. 「他のメール アドレスを追加」 をクリックします。
-5. ポップアップ画面が表示されるので、名前に「キユーニー（など）」、メールアドレスに contact@qnee.net を入力し、「エイリアスとして扱います」にチェックを入れて次のステップへ進みます。
-6. 確認メールが contact@qnee.net 宛に届くので、メール内のリンクをクリックするか、確認コードを入力して認証を完了させます。
-💡 注意点:
-この設定を行うと contact@qnee.net から送信できるようになりますが、
-受信者のメール環境（特にOutlookなど）によっては、
-送信元 「shuichiro4@gmail.com が contact@qnee.net の代理で送信」 
-と表示される場合があります。
-
-解決策2：本番用のメール配信サービスに切り替える（推奨）
-
-企業のコーポレートサイトなどで、代理送信の表記を一切出さず、
-クリーンに contact@qnee.net としてメールを送信したい場合は、
-GmailのSMTPではなく外部のメール配信サービスを利用するのが一般的かつ確実です。
-
-無料で使い始められる代表的なサービス：
-• Resend（今もっとも開発者に人気のあるシンプルなサービス）
-• SendGrid（定番のメール配信サービス）
-• Amazon SES（AWS環境であれば最安）
-例えば、これらを使って qnee.net のドメイン認証（DNSにSPF/DKIMレコードを設定）を行えば、
-Djangoから指定した通りの contact@qnee.net で確実にメールが届くようになり、
-迷惑メールにも分類されにくくなります。

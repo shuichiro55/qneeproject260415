@@ -4,635 +4,415 @@
 
 {% block content %}
 
-<section class="home-slider position-relative" id="home">
+<!-- Google Fonts（ベーステンプレート側で読み込み済みの場合は削除してOKです） -->
+<link href="https://googleapis.com" rel="stylesheet">
 
-  <div id="qneeCarousel" class="carousel slide h-100" data-bs-ride="carousel">
-  
-    <!-- インジケーター（ページネーション） -->
-    <div class="carousel-indicators" style="bottom: 2px;">
-      <button type="button" data-bs-target="#qneeCarousel" data-bs-slide-to="0"
-        class="active" aria-current="true"
-        aria-label="Slide 1"></button>
-      <button type="button" data-bs-target="#qneeCarousel" data-bs-slide-to="1"
-        aria-label="Slide 2"></button>
-      <button type="button" data-bs-target="#qneeCarousel" data-bs-slide-to="2"
-        aria-label="Slide 3"></button>
-    </div>
+<style>
+  :root {
+    --qnee-brown: #4A2511;       /* 濃いブラウン */
+    --qnee-green: #2E9E5B;       /* インコの羽をイメージしたアクセントグリーン */
+    --qnee-green-hover: #237A46;
+    --qnee-pink-accent: #E85A71; /* 強調数字用ピンク */
+    --navbar-height: 60px;       /* ナビゲーションバーの高さ */
+  }
 
-    <div class="carousel-inner h-100">
+  /* 1. セクション全体の高さ調整（PC・スマホ共通でナビバー60px分を引いた1画面に収める） */
+  .qnee-hero-section {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    color: var(--qnee-brown);
+    position: relative;
+    min-height: calc(100vh - var(--navbar-height));
+    min-height: calc(100dvh - var(--navbar-height));
+    padding-top: 0.6rem;
+    background: linear-gradient(180deg, #8EC5FC 0%, #D9E8FC 45%, #FBC2EB 100%);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
 
-      <!-- スライドする画像１ -->
-      <div class="carousel-item active"
-        style="height:calc(100vh - 60px);
-        background-image: url('static/images/qconnect/bg-productLP-buyer1_6.jpg'); 
-        background-size: cover; 
-        background-position: left center; 
-        background-repeat: no-repeat;"
-        data-bs-interval="6000">
+  /* 2. 装飾用の雲（共通プロパティを統合） */
+  .cloud-left,
+  .cloud-right {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .cloud-left {
+    bottom: 8%;
+    left: -5%;
+    width: 280px;
+    height: 180px;
+    background: radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 70%);
+  }
+  .cloud-right {
+    bottom: 18%;
+    right: -5%;
+    width: 320px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255,182,193,0.65) 0%, rgba(255,182,193,0) 70%);
+  }
 
-        <!--
-        <img src='static/images/qconnect/bg-productLP-buyer1_6.jpg'
-          class="d-block h-100"
-          loading="eager" decoding="sync"
-          style="object-fit:cover; object-position: left;"
-          alt="スライド1">
-        -->
+  /* 3. カルーセルエリア */
+  .carousel-wrapper {
+    position: relative;
+    z-index: 5;
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    padding: 0;
+  }
 
-        <div class="bg-overlay2"></div>
+  /* 4. 角丸白枠カード（PCの見た目は元のまま完全に維持） */
+  .qnee-card {
+    background-color: rgba(255, 255, 255, 0.94);
+    border: 2px solid var(--qnee-brown);
+    border-radius: 28px;
+    padding: clamp(1.2rem, 2.5vh, 1.8rem) 1.8rem;
+    box-shadow: 0 12px 30px rgba(74, 37, 17, 0.08);
+    max-width: 820px;
+    margin: 0 auto;
+  }
 
-        <!-- 重ねる文字とボタンのエリア -->
-        <div id="page1" class="carousel-caption d-flex flex-column justify-content-between align-items-center
-          h-100 bottom-0 start-0 end-0 pt-5">
+  .qnee-title {
+    font-weight: 900;
+    font-size: clamp(1.1rem, 0.9em + 0.7vh, 1.85rem);
+    line-height: 1.4;
+    margin-bottom: 0.6rem;
+  }
 
-          <!-- 576px未満（スマホ含む） -->
-          <div class="d-sm-none">
+  .qnee-subtitle {
+    font-weight: 700;
+    font-size: clamp(0.95rem, 1.5vw, 1.1rem);
+    line-height: 1.5;
+  }
 
-            <div class="">
-              <p class=""
-                id="page1_copy_head1" 
-                style="color: #fff;
-                font-size:1.1rem;
-                display:inline-block;
-                background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                background-size:200% 100%;
-                padding:0.3rem 1.5rem;">
-                キユーニーによる前払い
+  /* 5. 3.5%強調バッジ・比較ボックス */
+  .rate-highlight {
+    font-size: clamp(1.8rem, 3.8vw, 2.7rem);
+    font-weight: 900;
+    color: var(--qnee-pink-accent);
+    line-height: 1.1;
+  }
+  .compare-box {
+    background-color: #FFF8FA;
+    border: 2px dashed var(--qnee-pink-accent);
+    border-radius: 16px;
+    padding: 0.8rem 1rem;
+  }
+  .compare-box-gray {
+    background-color: #F4F6F9;
+    border: 1px solid #CED4DA;
+    border-radius: 16px;
+    padding: 0.8rem 1rem;
+    color: #6C757D;
+  }
+
+  /* 6. 下部ボタンエリア（共通スタイルを統合して整理） */
+  .qnee-cta-area {
+    position: relative;
+    z-index: 10;
+    padding-top: 0.4rem;
+    padding-bottom: clamp(0.8rem, 2vh, 1.4rem);
+    flex-shrink: 0;
+  }
+
+  .btn-qnee-primary,
+  .btn-qnee-outline {
+    border: 2px solid var(--qnee-brown);
+    font-weight: 700;
+    border-radius: 50px;
+    padding: 0.65rem 1.8rem;
+    box-shadow: 0 4px 0 var(--qnee-brown);
+    transition: all 0.2s;
+  }
+  .btn-qnee-primary:hover,
+  .btn-qnee-outline:hover {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--qnee-brown);
+  }
+
+  .btn-qnee-primary {
+    background-color: var(--qnee-green);
+    color: #FFFFFF;
+  }
+  .btn-qnee-primary:hover {
+    background-color: var(--qnee-green-hover);
+    color: #FFFFFF;
+  }
+
+  .btn-qnee-outline {
+    background-color: #FFFFFF;
+    color: var(--qnee-brown);
+  }
+  .btn-qnee-outline:hover {
+    background-color: #FDF2F5;
+    color: var(--qnee-brown);
+  }
+
+  /* 7. カルーセルの矢印・インディケーター調整 */
+  .carousel-control-prev-icon,
+  .carousel-control-next-icon {
+    background-color: var(--qnee-brown);
+    border-radius: 50%;
+    padding: 1.1rem;
+    background-size: 50%;
+  }
+  .carousel-indicators {
+    position: static;
+    margin-top: 0.8rem;
+    margin-bottom: 0;
+  }
+  .carousel-indicators [data-bs-target] {
+    background-color: var(--qnee-brown);
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin: 0 6px;
+  }
+
+  /* ▼ スマホ表示（768px以下）：PCと共通化した記述を削除し、スマホ固有の調整のみに整理 ▼ */
+  @media (max-width: 768px) {
+    .qnee-card {
+      padding: 1.2rem 1rem;
+      margin: 0 0.75rem;
+      border-radius: 22px;
+    }
+    .qnee-title {
+      font-size: 1.15rem;
+      line-height: 1.45;
+    }
+    .qnee-subtitle {
+      font-size: 0.9rem;
+    }
+
+    .compare-box,
+    .compare-box-gray {
+      padding: 0.7rem 0.85rem;
+    }
+    .rate-highlight {
+      font-size: 1.7rem;
+    }
+
+    .carousel-indicators {
+      margin-top: 0.6rem;
+    }
+    .carousel-indicators [data-bs-target] {
+      width: 9px;
+      height: 9px;
+    }
+    .carousel-control-prev,
+    .carousel-control-next {
+      width: 7%;
+    }
+
+    .qnee-cta-area {
+      padding-bottom: 0.8rem;
+    }
+    .qnee-cta-area .d-flex {
+      flex-direction: row !important;
+      gap: 0.5rem !important;
+      padding-left: 0.6rem !important;
+      padding-right: 0.6rem !important;
+    }
+    .btn-qnee-primary,
+    .btn-qnee-outline {
+      flex: 1;
+      padding: 0.58rem 0.4rem;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+  }
+
+  /* ▼ 画面の高さが低いスマホ端末（高さ680px以下）向けの保険 ▼ */
+  @media (max-height: 680px) and (max-width: 768px) {
+    .qnee-card {
+      padding: 0.75rem 0.8rem;
+    }
+    .qnee-title {
+      font-size: 1.05rem;
+    }
+    .btn-qnee-primary,
+    .btn-qnee-outline {
+      padding: 0.42rem 1rem;
+      font-size: 0.85rem;
+    }
+  }
+</style>
+
+
+
+<section class="qnee-hero-section">
+  <!-- 背景の雲 -->
+  <div class="cloud-left"></div>
+  <div class="cloud-right"></div>
+
+  <!-- カルーセルエリア -->
+  <div class="carousel-wrapper">
+     <div id="qneePartnerCarousel" class="carousel slide w-100" data-bs-ride="carousel" data-bs-interval="6000">
+
+
+      <div class="carousel-inner">
+
+        <!-- 1画面目：メインフック -->
+        <div class="carousel-item active">
+          <div class="container">
+            <div class="qnee-card text-center">
+              <span class="badge rounded-pill bg-warning text-dark mb-3 px-3 py-2 fw-bold">
+                映像・アニメ制作会社様向け パートナープログラム
+              </span>
+              <h1 class="qnee-title mt-3">
+                <div class="d-md-none">
+                  クリエイターを惹きつける<br>
+                  これからの報酬インフラ<br class="d-md-none">
+                  <span class="fw-bold">『キユーニー・ペイ』</span></div>
+                <div class="d-none d-md-block fw-bold">
+                  優秀なクリエイターを惹きつける
+                  新・報酬インフラ『キユーニー・ペイ』
+                </div>
+              </h1>
+              <p class="qnee-subtitle my-5">
+                〜 キャッシュ負担「ゼロ」で<br class="d-md-none">クリエーターの報酬を「最短翌日払い」 〜
               </p>
-              <p class="mt-3"
-                style="color:#fff; font-size:0.9rem;"
-                id="page1_copy_body1">
-                報酬を早くもらいたい？ そんな相談ありませんか<br><br>
-
-                カードや銀行の審査が厳しかったり、<br><br>
-                他の手段は手数料負担が大きかったり。<br><br>
-              </p>
+              <div class="d-flex flex-wrap justify-content-center gap-4 my-4">
+                <span class="badge bg-light fs-6 text-dark border px-3 py-2">✓ 立替原資は当社が100%負担</span>
+                <span class="badge bg-light fs-6 text-dark border px-3 py-2">✓ 2027年末までシステム利用料ゼロ</span>
+              </div>
             </div>
           </div>
+        </div>
 
-          <!-- 576px以上（PC含む） -->
-          <div class="d-none d-sm-block">
-
-            <div class="">
-              <p class=""
-                id="page1_copy_head1" 
-                style="color: #fff;
-                font-size: 1.1rem;
-                display:inline-block;
-                background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                background-size:200% 100%;
-                padding:0.3rem 1.5rem;">
-                キユーニーによる前払い
-              </p>
-              <p class="mt-3"
-                style="color:#fff; font-size:0.85rem;"
-                id="page1_copy_body1">
-                報酬をもう少し早くもらいたい！ <br><br>
-                これまでそんな相談あったことはないでしょうか。<br><br>
-                フリーランスは定期収入がないためカードや銀行の審査が厳しいし、<br><br>
-                他の手段はご利用の負担が大きかったりします。<br><br>
-              </p>
-            </div>
-          </div>
-
-          <!-- 576px未満（スマホ含む） -->
-          <div class="d-sm-none">        
-            <div>
-              <p class=""
-                id="page1_copy_head2" 
-                style="color: #fff;
-                  font-size:1.1rem;                
-                  display:inline-block;
-                  background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                  background-size:200% 100%;
-                  padding:0.3rem 1.5rem;">
-                委託先とよい関係をきずく
+        <!-- 2画面目：3.5%の訴求 -->
+        <div class="carousel-item">
+          <div class="container">
+            <div class="qnee-card text-center">
+              <h2 class="qnee-title">
+                これはクリエーターに推せる！<br>
+                審査なしの手数料では最低水準「<span style="color: var(--qnee-pink-accent);">3.5%</span>」
+              </h2>
+              <p class="fw-bold my-4">
+                貴社の信用力を活かす仕組みだからできる
               </p>
               
-              <p class="mt-4"
-                style="color: #fff; font-size:0.9rem"
-                id="page1_copy_body2" >
-                フリーランスの環境を支援し、<br><br>
-                よりよい関係を築きませんか？<br><br>
-                キユーニーが報酬を前払いいたします<br><br>
-              </p>
+              <div class="row g-3 align-items-center justify-content-center my-2">
 
-            </div>
-          </div>
-
-          <!-- 576px以上（PC含む） -->
-          <div class="d-none d-sm-block">        
-            <div>
-              <p class=""
-                id="page1_copy_head2" 
-                style="color: #fff;
-                  font-size: 1.1rem;
-                  display:inline-block;
-                  background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                  background-size:200% 100%;
-                  padding:0.3rem 1.5rem;">
-                委託先とよい関係をきずく
-              </p>
-              <p class="mt-3"
-                id="page1_copy_body2" 
-                style="font-size:0.85rem;">
-                キユーニーとともに委託先の働く環境を支援することで、<br><br>
-                取引先とよりよい関係を築いていきませんか？<br><br>
-                キユーニーがあなたの会社をサポートいたします。
-              </p>
-            </div>
-          </div>
-
-          <!-- 下の方のボタン（下部に余白を持たせる） -->
-          <div class="w-100">
-
-            <div class="d-sm-none mx-5 mb-5 pb-5">
-
-              <div class="row justify-content-center">
-                <div class="col-md-11 col-lg-8 col-xl-7">
-
-                  <div class="d-flex justify-content-center mx-4 text-center gap-3">
-
-                    <a href="#"
-                      class="btn btn-primary w-50" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="modal" data-bs-target="#imageModal"
-                      data-bs-placement="bottom">
-                      何が違うの？</a>
-                  
-                    <a href="{% url 'accounts:login_buyer' %}"
-                      class="btn btn-primary w-50" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="tooltip" data-bs-placement="bottom" title="発注者向けWebアプリ準備中">
-                      利用してみる</a>
-                  </div> <!-- end d-flex -->
-                </div>  <!-- end col -->
-              </div>  <!-- end row -->
-            </div>
-
-
-            <div class="d-none d-sm-block mb-5">
-              <div class="row justify-content-center">
-                <div class="col-md-11 col-lg-8 col-xl-7">
-
-                  <div class="d-flex justify-content-center mx-4 text-center gap-5">
-
-                    <a href="#"
-                      class="btn btn-primary px-4" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="modal" data-bs-target="#imageModal"
-                      data-bs-placement="bottom">
-                      他のサービスと違うの？</a>
-                  
-                    <a href="{% url 'accounts:login_buyer' %}"
-                      class="btn btn-primary px-4" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="tooltip" data-bs-placement="bottom" title="発注者向けWebアプリ準備中">
-                      キユーニーを利用してみる</a>
-                  </div> <!-- end d-flex -->
-                </div> <!-- end col -->
-              </div> <!-- end row -->
-            </div>
-
-          </div> <!-- 下方のボタンに係るコード終了 -->
-
-        </div> <!-- end carousel-caption -->
-      </div> <!-- end carousel item -->
-
-
-      <!-- スライドする画像２ -->
-      <div id="page2"
-        class="carousel-item"
-        style="height:calc(100vh - 60px);"
-        data-bs-interval="6000">
-        
-        <video class="d-block"
-           style="width: 100%; height: 100%; object-fit:cover;"
-           id="paravideo" autoplay muted loop>
-          <source 
-            src="static/images/qconnect/bg-productLP-buyer2_2.mp4"
-            type="video/mp4">
-        </video>
-
-        <div class="bg-overlay2"></div>
-
-        <!-- 重ねる文字とボタンのエリア -->
-        <div class="carousel-caption d-flex flex-column justify-content-between align-items-center
-          h-100 bottom-0 start-0 end-0 pt-5">
-
-          <!-- 576px未満（スマホ含む） -->
-          <div class="d-sm-none">
-            <div class="justify-content-center">
-              <p class=""
-                id="page2_copy_head1" 
-                style="color: #fff;
-                  font-size: 1.1rem;
-                  display:inline-block;
-                  background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                  background-size:200% 100%;
-                  padding:0.3rem 1.5rem;">
-                皆さまへのお願い
-              </p>
-              <p class="mt-3"
-                id="page2_copy_body1"
-                style="font-size:0.9rem">
-                キユーニーのパートナーとなって、<br><br>
-                フリーランスをご紹介いただけませんか？<br><br>
-              </p>
-
-              <p class=""
-                id="page2_copy_head2" 
-                style="margin-top: 60px;
-                  color: #fff;
-                  font-size: 1.1rem;        
-                  display:inline-block;
-                  background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                  background-size:200% 100%;
-                  padding:0.3rem 1.5rem;">
-                貴社にとってのメリット
-              </p>
-
-              <p class=""
-                id="page2_copy_body2"
-                style="font-size:0.9rem">
-                <br>
-                フリーランスはすぐに報酬を手にし、<br><br>
-                あなたの会社は、①フリーランスとの良い関係と<br><br>
-                ②キユーニーからのご確認の謝礼金<br><br>
-              </p>
-            </div>
-
-
-          </div>
-
-          <!-- 576px以上（PC含む） -->
-          <div class="d-none d-sm-block">
-            <div>
-              <p class=""
-                id="page2_copy_head1" 
-                style="color: #fff;
-                font-size: 1.1rem;
-                  display:inline-block;
-                  background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                  background-size:200% 100%;
-                  padding:0.3rem 1.5rem;">
-                皆さまへのお願い
-              </p>
-              <p class="mt-3"
-                id="page2_copy_body1"
-                style="font-size:0.85rem">
-                あなたの会社のお役に立つきっかけをいただけませんか<br><br>
-                キユーニーのパートナーとなっていただき、<br><br>
-                そして貴社の委託先をご紹介いただけませんか？<br><br>
-              </p> 
-
-              <p class=""
-                id="page2_copy_head2" 
-                style="margin-top:50px;
-                  color: #fff;
-                  font-size:1.1rem;
-                  display:inline-block;
-                  background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                  background-size:200% 100%;
-                  padding:0.3rem 1.5rem;">
-                貴社にとってのメリット
-              </p>
-
-              <p class="" style="font-size:0.85rem"
-                id="page2_copy_body2">
-                <br>
-                あなたの会社は、委託先にすぐに報酬を払うことができ、<br><br>
-                ②委託先とのより良い関係と、②キユーニーからのご確認の謝礼金を手にします<br><br>
-                またキユーニーを導入した会社としてアピールにもなります。
-              </p>
-            </div>
-
-          </div>
-        
-
-          <!-- 下の方のボタン（下部に余白を持たせる） -->
-          <div class="w-100">
-
-            <div class="d-sm-none mx-5 mb-5 pb-5">
-
-              <div class="row justify-content-center">
-                <div class="col-md-11 col-lg-8 col-xl-7">
-
-                  <div class="d-flex justify-content-center mx-4 text-center gap-3">
-
-                    <a href="#"
-                      class="btn btn-primary w-50" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="modal" data-bs-target="#imageModal"
-                      data-bs-placement="bottom">
-                      何が違うの？</a>
-                  
-                    <a href="{% url 'accounts:login_buyer' %}"
-                      class="btn btn-primary w-50" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="tooltip" data-bs-placement="bottom" title="発注者向けWebアプリ準備中">
-                      利用してみる</a>
-                  </div> <!-- end d-flex -->
-                </div>  <!-- end col -->
-              </div>  <!-- end row -->
-            </div>
-
-
-            <div class="d-none d-sm-block mb-5">
-              <div class="row justify-content-center">
-                <div class="col-md-11 col-lg-8 col-xl-7">
-
-                  <div class="d-flex justify-content-center mx-4 text-center gap-5">
-                    <a href="#"
-                      class="btn btn-primary px-4" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="modal" data-bs-target="#imageModal"
-                      data-bs-placement="bottom">
-                      他のサービスと違うのか？</a>
-                  
-                    <a href="{% url 'accounts:login_buyer' %}"
-                      class="btn btn-primary px-4" role="button"
-                      style="line-height:17px;"data-bs-toggle="tooltip" data-bs-placement="bottom" title="発注者向けWebアプリ準備中">
-                      キユーニーを利用してみる</a>
-                  </div> <!-- end d-flex -->
-                </div> <!-- end col -->
-              </div> <!-- end row -->
-            </div>
-
-          </div> <!-- 下方のボタンに係るコード終了 -->
-
-        </div> <!-- end carousel-caption -->
-      </div> <!-- end carousel item -->
-
-
-      <!-- スライドする画像３ -->
-      <div id="page3"
-        class="carousel-item"
-        style="height:calc(100vh - 60px);
-        background-image: url('static/images/qconnect/bg-productLP-buyer2_6.jpg'); 
-        background-size: cover; 
-        background-position: left center; 
-        background-repeat: no-repeat;"
-        data-bs-interval="6000">
-        
-        <!--
-        <img src='static/images/qconnect/bg-productLP-buyer2_6.jpg' class="d-block w-100 h-100" alt="スライド1"
-          style="object-fit:cover; object-position: left;">
-        -->
-
-        <div class="bg-overlay2"></div>
-
-        <!-- 重ねる文字とボタンのエリア -->
-        <div class="carousel-caption d-flex flex-column justify-content-between align-items-center
-          h-100 bottom-0 start-0 end-0 pt-5">
-
-          <!-- 576px未満（スマホ含む） -->
-          <div class="d-sm-none w-100">
-
-            <div class="justify-content-center">
-              <p class="" id="page3_copy_head1" 
-                style="color: #fff;
-                  font-size: 1.1rem;
-                  display:inline-block;
-                  background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                  background-size:200% 100%;
-                  padding:0.3rem 1.5rem;">
-                謝礼金と基本料金
-              </p>
-              <p class="mt-3" id="page3_copy_body1"
-                style="font-size:0.9rem">
-                <!--
-                皆さまのご利用を「サービス向上の機会」、<br>
-                「サービスの普及」の機会として考えています。<br><br>
-                -->
-              </p>
-              <p class="" id="page3_copy_body2"
-              style="font-size:0.85rem">
-                委託先からの申請内容をご確認には、<br><br>
-                キユーニーが感謝として謝礼をお支払い。<br><br>
-              </p>
-              <p class="" id="page3_copy_body3" style="text-decoration: underline;">
-                優待特典として、β版運用期間は、<br><br>
-                ①ご確認の謝礼金2倍、②基本料金ゼロ<br><br>
-              </p>
-            </div>
-
-            <div class="mt-4 px-0 mx-0">
-
-              <div class="row justify-content-center">
-                <div class="col-10">
-
-                 <table class="table table-sm table-striped
-                    table-bordered w-100 bg-light px-0">
-                    <thead>
-                      <tr class="table-primary" style="text-align:center">
-                        <th width="24%"></th>
-                        <th width="30%" style="text-align:center; vertical-align:middle;">
-                          基本料金</th>
-                        <th width="46%" style="text-align:center; vertical-align:middle;">
-                          ご確認の謝礼金</th>
-                      </tr>
-                    </thead>
-
-                    <tbody class="text-center">
-                      <tr class="table-danger">
-                        <td width="24%" style="vertical-align:top;">
-                          β版期間<br><span style="font-size:0.7em">(～2027年)</span></td>
-                        <td width="30%" style="text-align:center; vertical-align:top;">月額 0円</td>
-                        <td width="46%" style="text-align:center; vertical-align:top;" class="px-0">
-                          前払い額の1.0%<br><span style="font-size:0.7em">※ユーザー初回利用時ゼロ</span></td>
-                      </tr>
-                      <tr>
-                        <td width="24%" style="vertical-align:top;" class="px-0">通常価格</td>
-                        <td width="30%" style="text-align:center; vertical-align:top;" class="px-0">
-                          月額5000円</td>
-                        <td width="46%" style="text-align:center; vertical-align:top;">
-                          前払い額の0.5%</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div class="col-12 col-md-5">
+                  <div class="compare-box-gray">
+    <div class="small fw-bold">一般的なサービスの目安</div>
+    <div class="fs-6 fw-bold my-1">
+      ファクタリング／手数料 10%<br>
+      カードキャッシング／審査あり
+    </div>
+                    <div class="small">手取りが大きく減り、紹介しづらい</div>
+                  </div>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="compare-box py-2">
+                    <div class="small fw-bold" style="color: var(--qnee-pink-accent);">Qnee PAY（キユーニー・ペイ）</div>
+                    <div class="rate-highlight my-1">3.5<span class="fs-4">%のみ</span></div>
+                    <div class="small fw-bold">審査なし・申請から原則1日以内に入金</div>
+                  </div>
                 </div>
               </div>
             </div>
+          </div>
+        </div>
 
-          </div> <!-- end d-block -->
-
-          <!-- 576px以上（PC含む） -->
-          <div class="d-none d-sm-block w-100">
-
-            <div class="justify-content-center">
-              <p class=""
-                id="page3_copy_head1" 
-                style="color: #fff;
-                  font-size: 1.1rem;
-                  display:inline-block;
-                  background-image: linear-gradient(90deg, rgb(150, 127, 195), rgb(147, 171, 226) 50%, #fff 50%, #fff);
-                  background-size:200% 100%;
-                  padding:0.3rem 1.5rem;">
-                謝礼金と基本料金
-              </p>
-              <p class="mt-2" id="page3_copy_body1" style="font-size:0.8rem">
-                <!--
-                皆さまのご利用は、キユーニーにとっての<br><br>
-                「サービス向上の機会」「サービスの普及」の貴重な機会となります。<br><br> 
-                -->
-              </p>
-              <p class="" id="page3_copy_body2" style="font-size:0.8rem">
-                委託先からの申請内容をご確認いただく感謝として、<br><br>
-                キユーニーが謝礼をお支払いします。<br><br>
-              </p>
-
-              <p class="" id="page3_copy_body3"
-              style="text-decoration: underline; font-size:0.8rem; ">
-                β版運用期間は、①謝礼金2倍、②基本料金ゼロ<br><br>
-              </p>
-            </div>
-
-            <div class="row justify-content-center mt-2">
-              <div class="col-10 col-9 col-md-7 col-lg-6 col-xl-4">
-
-                <table class="table table-sm table-striped
-                  table-bordered w-100 bg-light m-0 px-0">
-
-                  <thead>
-                    <tr class="table-primary" style="text-align:center">
-                      <th width="24%"></th>
-                      <th width="30%" style="text-align:center; vertical-align:middle;">
-                        基本料金</th>
-                      <th width="46%" style="text-align:center; vertical-align:middle;">
-                        ご確認の謝礼金</th>
-                    </tr>
-                  </thead>
-
-                  <tbody class="text-center">
-
-                    <tr class="table-danger">
-                      <td width="24%" style="vertical-align:top;">
-                        β版期間<br><span style="font-size:0.7em">(～2027年)</span></td>
-                      <td width="30%" style="text-align:center; vertical-align:top;">月額 0円</td>
-                      <td width="46%" style="text-align:center; vertical-align:top;" class="px-0">
-                        前払い額の1.0%<br><span style="font-size:0.7em">※ユーザー初回利用時ゼロ</span></td>
-                    </tr>
-                    <tr>
-                      <td width="24%" style="vertical-align:top;" class="px-0">通常価格</td>
-                      <td width="30%" style="text-align:center; vertical-align:top;" class="px-0">
-                        月額5000円</td>
-                      <td width="46%" style="text-align:center; vertical-align:top;">
-                        前払い額の0.5%</td>
-                    </tr>
-
-                  </tbody>
-                </table>
+        <!-- 3画面目：利用の流れと業務効率化 -->
+        <div class="carousel-item">
+          <div class="container">
+            <div class="qnee-card text-center">
+              <h2 class="qnee-title">
+                貴社は「紹介と実在確認」だけ！<br>
+                <br class="d-none d-md-block">
+                フリーランス新法対応ができる<br class="d-md-none">
+                契約や書類の管理も（準備中）！
+              </h2>
+              <div class="row g-2 text-start my-md-45">
+                <div class="col-12 col-md-4 py-md-4">
+                  <div class="p-3 bg-light rounded-4 h-100 border">
+                    <div class="fw-bold mb-1">① 資金負担ゼロ</div>
+                    <p class="small mb-0">前払い原資は当社が全額立て替え。貴社のお支払いサイクルは変わりません。</p>
+                  </div>
+                </div>
+                <div class="col-12 col-md-4 py-md-4">
+                  <div class="p-3 bg-light rounded-4 h-100 border">
+                    <div class="fw-bold mb-1">② カンタン確認</div>
+                    <p class="small mb-0">クリエーターへの案内と、申請時の報酬実在確認のみでご利用いただけます。</p>
+                  </div>
+                </div>
+                <div class="col-12 col-md-4 py-md-4">
+                  <div class="p-3 bg-light rounded-4 h-100 border">
+                    <div class="fw-bold mb-1">③ 契約DXも無料</div>
+                    <p class="small mb-0">業務委託のオンライン締結・必要書類の発行機能も搭載。2027年末まで無料です。</p>
+                  </div>
+                </div>
               </div>
             </div>
-
-          </div> <!-- end d-block -->
-
-
-          <!-- 下の方のボタン（下部に余白を持たせる） -->
-          <div class="w-100">
-
-            <div class="d-sm-none mx-5 mb-5 pb-5">
-
-              <div class="row justify-content-center">
-                <div class="col-md-11 col-lg-8 col-xl-7">
-
-                  <div class="d-flex justify-content-center mx-4 text-center gap-3">
-
-                    <a href="#"
-                      class="btn btn-primary w-50" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="modal" data-bs-target="#imageModal"
-                      data-bs-placement="bottom">
-                      何が違うの？</a>
-                  
-                    <a href="{% url 'accounts:login_buyer' %}"
-                      class="btn btn-primary w-50" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="tooltip" data-bs-placement="bottom" title="発注者向けWebアプリ準備中">
-                      利用してみる</a>
-                  </div> <!-- end d-flex -->
-                </div>  <!-- end col -->
-              </div>  <!-- end row -->
-            </div>
-
-
-            <div class="d-none d-sm-block mb-5">
-              <div class="row justify-content-center">
-                <div class="col-md-11 col-lg-8 col-xl-7">
-
-                  <div class="d-flex justify-content-center mx-4 text-center gap-5">
-                    <a href="#"
-                      class="btn btn-primary px-4" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="modal" data-bs-target="#imageModal"
-                      data-bs-placement="bottom">
-                      他のサービスと違うのか？</a>
-                  
-                    <a href="{% url 'accounts:login_buyer' %}"
-                      class="btn btn-primary px-3" role="button"
-                      style="line-height:17px;"
-                      data-bs-toggle="tooltip" data-bs-placement="bottom" title="発注者向けWebアプリ準備中">
-                      キユーニーを利用してみる</a>
-                  </div> <!-- end d-flex -->
-                </div> <!-- end col -->
-              </div> <!-- end row -->
-            </div>
-
-          </div> <!-- 下方のボタンに係るコード終了 -->
-
-        </div> <!-- end carousel-caption -->
-      </div> <!-- end carousel item -->
-
-    </div> <!-- end carousel inner-->
-
-    <!-- モーダル・ダイアログ -->
-    <div class="modal fade"
-      id="imageModal" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog"> <!-- 大きさ指定なしは「Medium」 -->
-        <div class="modal-content">
-
-          <div class="modal-header">
-            <h6 class="modal-title">ファクタリングとどこが違うの？</h6>
-              <!-- 閉じるボタン: data-bs-dismiss="modal" が重要 -->
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-
-          <div class="modal-body p-0">
-            <img src="{% static 'images/aboutQneePay_forPartner_1_20260504.png' %}"
-              class="img-fluid py-0" alt="拡大画像">
-          </div>
-
-          <div class="modal-body mt-1 p-0">
-            <img src="{% static 'images/aboutQneePay_forPartner_2_20260504.png' %}"
-              class="img-fluid" alt="拡大画像">
-          </div>
-
         </div>
+
+      </div> <!-- /.carousel-inner -->
+
+      <!-- 左右の矢印ボタン -->
+      <button class="carousel-control-prev" type="button" data-bs-target="#qneePartnerCarousel" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">前へ</span>
+      </button>
+      <button class="carousel-control-next" type="button" data-bs-target="#qneePartnerCarousel" data-bs-slide="next">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        <span class="visually-hidden">次へ</span>
+      </button>
+
+      <!-- インジケーター -->
+      <div class="carousel-indicators">
+        <button type="button" data-bs-target="#qneePartnerCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+        <button type="button" data-bs-target="#qneePartnerCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+        <button type="button" data-bs-target="#qneePartnerCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+      </div>
+
+    </div> <!-- /#qneePartnerCarousel -->
+  </div> <!-- /.carousel-wrapper -->
+
+  <!-- 下部アクションボタンエリア -->
+  <div class="qnee-cta-area container text-center">
+    <div class="d-flex flex-column flex-sm-row justify-content-center gap-3 px-3">
+      <button type="button" class="btn btn-qnee-outline"
+        data-bs-toggle="modal" data-bs-target="#schemeModal"
+        data-bs-placement="bottom">
+        💡 ご利用の流れ
+      </button>
+      <a href="{% url 'accounts:login_buyer' %}"
+        class="btn btn-qnee-primary">
+        🚀 登録・Webアプリへ
+      </a>
+    </div>
+  </div>
+
+  <!-- モーダル・ダイアログ -->
+  <div class="modal fade"
+    id="schemeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog"> <!-- 大きさ指定なしは「Medium」 -->
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Qnee PAY（キユーニ―・ペイ）ご利用の流れ</h5>
+            <!-- 閉じるボタン: data-bs-dismiss="modal" が重要 -->
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body p-0">
+          <img src="{% static 'images/aboutQneePay_forPartner_1_20261129.png' %}"
+            class="img-fluid py-0" alt="拡大画像">
+        </div>
+
       </div>
     </div>
-  
-    <!-- 左右のコントロール（戻る・進むボタン） -->
-    <button class="carousel-control-prev" type="button"
-      data-bs-target="#qneeCarousel" data-bs-slide="prev"
-      style="bottom:25%; left:-0.7rem;">
-      <span class="carousel-control-prev-icon"
-        style="width:2.5rem; height:2.5rem;"
-        aria-hidden="true"></span>
-      <span class="visually-hidden">Previous</span>
-    </button>
-
-    <button class="carousel-control-next" type="button"
-      data-bs-target="#qneeCarousel" data-bs-slide="next"
-      style="bottom:25%; right:-0.7rem;">
-      <span class="carousel-control-next-icon"
-        style="width:2.5rem; height:2.5rem;"
-        aria-hidden="true"></span>
-      <span class="visually-hidden">Next</span>
-    </button>
-
-  </div> <!-- carousel slide -->
+  </div>
 
 </section>
+
 
 <!-- clamp(1.1rem, 0.9em + 0.7vh, 2.0rem);を利用していた -->
 

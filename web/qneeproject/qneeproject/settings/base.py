@@ -62,7 +62,9 @@ MIDDLEWARE = [
   'django.contrib.messages.middleware.MessageMiddleware',
   'django.middleware.clickjacking.XFrameOptionsMiddleware',
   #'allauth.account.middleware.AccountMiddleware',
+  'accounts.middleware.ClearUserAddSessionMiddleware',    # ← ここに追加することで常時動くようになる
 ]
+
 
 ROOT_URLCONF = 'qneeproject.urls'
 
@@ -133,12 +135,6 @@ STATICFILES_DIRS = [
   os.path.join(BASE_DIR, 'qneeproject/static/'),
   #os.path.join(BASE_DIR, 'static/')
 ] # django.contrib.staticfilesをINSTALLED APPSに加える必要あり
-
-MEDIA_URL = '/media/'              # 240414 追加　本人確認や請求書の画像アップロード用
-MEDIA_ROOT = '/var/www/{}/media'.format(PROJECT_NAME)    
-# 240414追加  本人確認や請求書の画像アップロード用、241124パス変更（現場で使えるDjangoの教科書p148に従う）
-# staticファイルはデフォルトでは、アプリ下のstaticフォルダからしか読み取れない
-# ここで個別に指定することで読み込めるようにする
 
 
 # Default primary key field type
@@ -235,3 +231,6 @@ CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 #}
 
 # CELERYD_LOG_FILE = "./celeryd.log"
+
+# 環境変数でS3を使うか判定（ローカルではFalse、本番ではTrueにする）
+USE_S3 = os.environ.get('USE_S3', 'False') == 'True'

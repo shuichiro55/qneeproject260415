@@ -174,12 +174,12 @@
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToEditPermission_{{applyUser.id}}" >
+                    value="ToEditPermission" >
                     ① 権限編集</button>
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToApproveUser_{{applyUser.id}}"
+                    value="ToApproveUser"
                     {% if applyUser.status == 3 %} disabled {% endif %}>
                     ② 承認　　</button>
 
@@ -241,7 +241,7 @@
                           data-bs-dismiss="modal">キャンセル</button>
                         <button type="submit" class="btn btn-danger"
                           name="next"
-                          value="ToRefuseUser_{{applyUser.id}}">
+                          value="ToRefuseUser">
                           否認を確定して通知</button>
                     </form>
 
@@ -250,7 +250,7 @@
               </div> <!-- end modal fade -->
 
             {% else %}
-１１１
+
               <!-- 空状態（データなし）の表示部分 -->
               <div class="d-flex flex-column align-items-center justify-content-center text-center my-5 py-4">
                 <div class="mb-3">
@@ -404,12 +404,12 @@
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToEditPermission_{{applyUser.id}}" >
+                    value="ToEditPermission" >
                     ① 権限編集</button>
                     
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToApproveUser_{{applyUser.id}}"
+                    value="ToApproveUser"
                     {% if applyUser.status == 3 %} disabled {% endif %}>
                     ② 承認　　</button>
 
@@ -484,7 +484,7 @@
                       <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal">キャンセル</button>
                       <button type="submit" class="btn btn-danger"
                         name="next"
-                        value="ToRefuseUser_{{applyUser.id}}">
+                        value="ToRefuseUser">
                         否認を確定して通知</button>
                     </div>
                   </form>

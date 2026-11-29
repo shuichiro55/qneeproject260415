@@ -138,10 +138,11 @@ class TxListView_buyer(LoginRequiredMixin, generic.UpdateView):
 
 
 # 発注者が申請状況を確認するためのView（一覧表から個別データのボタンを押した後）  
-class TxListDetailView_buyer(generic.UpdateView):
+class TxListDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
 
   model = QpayTx
   template_name = "qpay/buyer/txListDetail.html"
+  login_url = '/accounts/login_buyer/'
 
   def get(self, request, *args, **kwargs):
 
@@ -201,11 +202,12 @@ class TxListView_seller(LoginRequiredMixin, generic.UpdateView):
 
 
 # ★★ 受注者が前払い申請する際に利用するビュー（工事中）
-class TxCreateView(generic.CreateView):
+class TxCreateView(LoginRequiredMixin, generic.CreateView):
 
   model = QpayTx
   template_name = 'qpay/seller/txCreate.html'
   form_class = TxCreateForm
+  login_url = '/accounts/login_seller/'
 
   def dispatch(self, request, *args, **kwargs):
   
@@ -497,8 +499,9 @@ class TxCreateView(generic.CreateView):
 
 from django.forms import modelformset_factory
 
-class TxReapplyView_seller(generic.UpdateView):
+class TxReapplyView_seller(LoginRequiredMixin, generic.UpdateView):
 
+  login_url = '/accounts/login_seller/'
   model = QpayTx
   template_name = 'qpay/seller/txCreate.html'
   form_class = TxReapplyForm
@@ -781,29 +784,29 @@ class TxApproveView_buyer(LoginRequiredMixin, generic.UpdateView):
     return render(request, 'qpay/buyer/txApprove.html', context)
 
 
-" 案内されたメールから前払いの承認をするためにQneePayに入る入口"
-" tokenをtx_idに変換して、TxApproveDetailView_buyerを呼ぶ "
-class TxApproveDetailPreView_buyer(LoginRequiredMixin, generic.TemplateView):
-
-  login_url = '/accounts/login_buyer/'
-  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
-
-  def get(self, request, *args, **kwargs):
-      
-    token = self.kwargs.get('token')  #kwargsはdict型 
-    try:
-      print(f'token={token} def get in class TxApproveDetailPreView_buyer')
-      tx_id = loads(token, max_age=self.timeout_seconds)
-      print(f'tx_id={tx_id} def get in class TxApproveDetailPreView_buyer')
-
-    except SignatureExpired:
-      return HttpResponseBadRequest()
-
-    #tokenが間違っている
-    except BadSignature:
-      return HttpResponseBadRequest()
-
-    return HttpResponseRedirect(reverse('qpay:txApproveDetail_buyer', kwargs={'tx_id': tx_id}))
+#" 案内されたメールから前払いの承認をするためにQneePayに入る入口"
+#" tokenをtx_idに変換して、TxApproveDetailView_buyerを呼ぶ "
+#class TxApproveDetailPreView_buyer(LoginRequiredMixin, generic.TemplateView):
+#
+#  login_url = '/accounts/login_buyer/'
+#  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
+#
+#  def get(self, request, *args, **kwargs):
+#      
+#    token = self.kwargs.get('token')  #kwargsはdict型 
+#    try:
+#      print(f'token={token} def get in class TxApproveDetailPreView_buyer')
+#      tx_id = loads(token, max_age=self.timeout_seconds)
+#      print(f'tx_id={tx_id} def get in class TxApproveDetailPreView_buyer')
+#
+#    except SignatureExpired:
+#      return HttpResponseBadRequest()
+#
+#    #tokenが間違っている
+#    except BadSignature:
+#      return HttpResponseBadRequest()
+#
+#    return HttpResponseRedirect(reverse('qpay:txApproveDetail_buyer', kwargs={'tx_id': tx_id}))
 
 
 # 発注者が前払いの承認するためのView（一覧又はメール内URLから遷移）  
@@ -811,12 +814,25 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
 
   login_url = '/accounts/login_buyer/'
   model = QpayTx
+  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
   paginate_by = 5 # 5で仮置き
 
   def get(self, request, *args, **kwargs):
 
+    try:
+      token_tx_id = self.kwargs.get('token')
+      tx_id = loads(token_tx_id, max_age=self.timeout_seconds)
+      self.request.session['tx_id'] = tx_id
+
+    except BadSignature:
+        return HttpResponseBadRequest("不正なリクエストです。")
+    
+    except SignatureExpired:
+        return HttpResponseBadRequest("時間切れです。")
+
+
     tx = QpayTx.objects.select_related(
-      'sellUser', 'sendbackInfo_admin','sendbackInfo_buyer').get(pk=self.kwargs['tx_id'])
+      'sellUser', 'sendbackInfo_admin','sendbackInfo_buyer').get(pk=tx_id)
 
     self.request.session['tx_id'] = tx.pk
     tx_id = self.request.session.get('tx_id')
@@ -857,9 +873,8 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
 
       tx.save()
 
-      ## buyer承諾後に、sellerに承諾したことをメールで伝える
-
-      """ 260620 「canApproveAll=True」「canApproveQpay=True」のユーザーに
+      """ sellerに、buyerが承諾したことをメールで伝える """
+      """ 「canApproveAll=True」「canApproveQpay=True」のユーザーに
           承認されたことを伝える """
       sellEntityUsers = UserModel.objects.select_related('entity').filter(
         Q(entity=tx.sellEntity)
@@ -869,6 +884,7 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
 
       for eachUser in sellEntityUsers:
 
+        context1 = {}
         context1 = {
           #'type1': 2,  # 承認された後、sellerがログインする場合の種別
           'token': dumps(tx.pk), # tx.pkを維持する必要ないので不要か
@@ -880,6 +896,28 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
         }
         utils.sendEmail_common(
           'qpay/buyer/mail/approveToSeller', '', [eachUser['email']], context1)
+
+
+      """ adminに、buyerが承諾したことをメールで伝える """
+      """ 「canApproveAll=True」「canApproveQpay=True」のユーザーに
+          承認されたことを伝える """
+      adminUsers = UserModel.objects.filter(
+        Q(type1=3)
+        & (Q(canApproveAll=True) | Q(canApproveQpay=True)))
+
+      for eachUser in adminUsers:
+
+        context2 = {}
+        context2 = {
+          #'type1': 2,  # 承認された後、sellerがログインする場合の種別
+          'token': dumps(tx.pk), # tx.pkを維持する必要ないので不要か
+          'tx': tx,
+          'flag_bankAccountUnset':
+            0 if tx.sellEntity.bankAccount is None else 1,
+          'afterLogin': 'txInbox',
+        }
+        utils.sendEmail_common(
+          'qpay/buyer/mail/afterApproveToAdmin', '', [eachUser.email], context2)
 
         # 確認用
         flag_bankAccountUnset = 1 if tx.sellEntity.bankAccount is not None else 0
@@ -1024,8 +1062,9 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
 
 
 # 発注者が申請状況を確認するためのView（一覧表から個別データのボタンを押した後）  
-class TxListDetailView_seller(generic.UpdateView):
+class TxListDetailView_seller(LoginRequiredMixin, generic.UpdateView):
 
+  login_url = '/accounts/login_seller/'
   model = QpayTx
   template_name = "qpay/seller/txListDetail.html"
 
@@ -1106,8 +1145,9 @@ class TxListView_admin(LoginRequiredMixin, generic.UpdateView):
   
 
 # 発注者が申請状況を確認するためのView（一覧表から個別データのボタンを押した後）  
-class TxListDetailView_admin(generic.UpdateView):
+class TxListDetailView_admin(LoginRequiredMixin, generic.UpdateView):
 
+  login_url = '/accounts/login_admin/'
   model = QpayTx
   template_name = "qpay/admin/txListDetail.html"
 
@@ -1135,8 +1175,9 @@ class TxListDetailView_admin(generic.UpdateView):
   
 
 # 発注者が申請状況を確認するためのView   
-class TxInboxView_admin(generic.UpdateView):
+class TxInboxView_admin(LoginRequiredMixin, generic.UpdateView):
 
+  login_url = '/accounts/login_admin/'
   model = QpayTx
   template_name = "qpay/admin/txInbox.html"
   paginate_by = 5 # 5で仮置き
@@ -1172,31 +1213,31 @@ class TxInboxView_admin(generic.UpdateView):
     return render(request, 'qpay/admin/txInbox.html', context)
 
 
-" 案内されたメールからアプリに入って振り込みを行う場合の処理 "
-" tokenをtx_idに変換して、TxInboxDetailView_buyerを呼ぶ "
-class TxInboxDetailPreView_admin(LoginRequiredMixin, generic.TemplateView):
-
-  login_url = '/accounts/login_buyer/'
-  template_name = 'qpay/admin/TxInboxDetailPreView.html'
-  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
-
-  def get(self, request, *args, **kwargs):
-      
-    token = self.kwargs.get('token')  #kwargsはdict型
-    print(f'token={token} def get in class TxInboxDetailPreView')
-    
-    try:
-      tx_id = loads(token, max_age=self.timeout_seconds)
-      print(f'tx_id={tx_id} def get in class TxInboxDetailPreView')
-
-    except SignatureExpired:
-      return HttpResponseBadRequest()
-
-    #tokenが間違っている
-    except BadSignature:
-      return HttpResponseBadRequest()
-
-    return HttpResponseRedirect(reverse('qpay:txInboxDetail', kwargs={'tx_id': tx_id}))
+#" 案内されたメールからアプリに入って振り込みを行う場合の処理 "
+#" tokenをtx_idに変換して、TxInboxDetailView_buyerを呼ぶ "
+#class TxInboxDetailPreView_admin(LoginRequiredMixin, generic.TemplateView):
+#
+#  login_url = '/accounts/login_admin/'
+#  template_name = 'qpay/admin/TxInboxDetailPreView.html'
+#  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
+#
+#  def get(self, request, *args, **kwargs):
+#      
+#    token = self.kwargs.get('token')  #kwargsはdict型
+#    print(f'token={token} def get in class TxInboxDetailPreView')
+#    
+#    try:
+#      tx_id = loads(token, max_age=self.timeout_seconds)
+#      print(f'tx_id={tx_id} def get in class TxInboxDetailPreView')
+#
+#    except SignatureExpired:
+#      return HttpResponseBadRequest()
+#
+#    #tokenが間違っている
+#    except BadSignature:
+#      return HttpResponseBadRequest()
+#
+#    return HttpResponseRedirect(reverse('qpay:txInboxDetail', kwargs={'tx_id': tx_id}))
 
 
 """ 発注者が前払いの承認するためのView（一覧又はメール内URLから遷移）"""
@@ -1207,9 +1248,23 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
   login_url = '/accounts/login_admin/'
   model = QpayTx
   #template_name = "qpay/admin/txInboxDetail.html"
+  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, *args, **kwargs):
+    
+    try:
+      token = self.kwargs.get('token')  #kwargsはdict型
+      print(f'token={token} def get in class TxInboxDetailView')
+      tx_id = loads(token, max_age=self.timeout_seconds)
+      print(f'tx_id={tx_id} def get in class TxInboxDetailView')
 
+    except BadSignature:
+        return HttpResponseBadRequest("不正なリクエストです。")
+    
+    except SignatureExpired:
+        return HttpResponseBadRequest("時間切れです。")
+    
+    
     tx = QpayTx.objects.select_related('sellUser').get(pk=self.kwargs['tx_id'])
     buyEntity = LegalEntity.objects.get(pk=tx.buyEntity_id)
     sellEntity = LegalEntity.objects.get(pk=tx.sellEntity_id)
@@ -1457,7 +1512,7 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
 
 class ClearingListView_admin(LoginRequiredMixin, generic.UpdateView):
 
-  login_url = '/accounts/login_buyer/'
+  login_url = '/accounts/login_admin/'
   #template_name = "qpay/admin/txInboxDetail.html"
   paginate_by = 15 # 15で仮置き
 
@@ -1501,6 +1556,7 @@ class ClearingListView_admin(LoginRequiredMixin, generic.UpdateView):
 
 class ClearingListDetailView_admin(LoginRequiredMixin, generic.UpdateView):
 
+  login_url = '/accounts/login_admin/'
   model = QpayTx
   template_name = "qpay/admin/ClearingListDetail.html"
 

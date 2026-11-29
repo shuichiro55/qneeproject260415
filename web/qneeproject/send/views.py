@@ -40,10 +40,11 @@ import calendar
 UserModel = get_user_model()
 
 
-class InvitationSetsView(generic.UpdateView):
+class InvitationSetsView(LoginRequiredMixin, generic.UpdateView):
 
   # buyEntity_id = -1  get内で変更後、post内で値変わらず
-   
+  login_url = '/accounts/login_buyer/'
+
   def get(self, request, *args, **kwargs):
 
     buyEntity_id = request.session.get('buyEntity_id', None)

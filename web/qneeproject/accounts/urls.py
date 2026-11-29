@@ -61,15 +61,15 @@ urlpatterns = [
   path('permissionSets_seller', views.PermissionSetsView_seller.as_view(), name='permissionSets_seller'),
   path('permissionSets_admin', views.PermissionSetsView_admin.as_view(), name='permissionSets_admin'),
 
-  # ★★ 25/06/17追加 テストはこれから、 tokenは申請したユーザーのid
-  path('<str:token>/userAddPre_buyer', views.UserAddPreView_buyer.as_view(), name='userAddPre_buyer'),
-  path('<str:token>/userAddPre_seller', views.UserAddPreView_seller.as_view(), name='userAddPre_seller'),
-  path('<str:token>/buyUserAddPre_admin', views.BuyUserAddPreView_admin.as_view(), name='buyUserAddPre_admin'),
+  ## ★★ 25/06/17追加 テストはこれから、 tokenは申請したユーザーのid
+  #path('<str:token>/userAddPre_buyer', views.UserAddPreView_buyer.as_view(), name='userAddPre_buyer'),
+  #path('<str:token>/userAddPre_seller', views.UserAddPreView_seller.as_view(), name='userAddPre_seller'),
+  #path('<str:token>/buyUserAddPre_admin', views.BuyUserAddPreView_admin.as_view(), name='buyUserAddPre_admin'),
 
   # userAddPreViewから呼ばれるView
-  path('<int:applyUser_id>/userAdd_buyer', views.UserAddView_buyer.as_view(), name='userAdd_buyer'),
-  path('<int:applyUser_id>/userAdd_seller', views.UserAddView_seller.as_view(), name='userAdd_seller'),
-  path('<int:applyUser_id>/buyUserAdd_admin', views.BuyUserAddView_admin.as_view(), name='buyUserAdd_admin'),
+  path('<str:token>/userAdd_buyer', views.UserAddView_buyer.as_view(), name='userAdd_buyer'),
+  path('<str:token>/userAdd_seller', views.UserAddView_seller.as_view(), name='userAdd_seller'),
+  path('<str:token>/buyUserAdd_admin', views.BuyUserAddView_admin.as_view(), name='buyUserAdd_admin'),
 
   # Settings.htmlから呼ばれるView
   path('userAdd_buyer', views.UserAddView_buyer.as_view(), name='userAdd_buyer'),
@@ -125,15 +125,15 @@ urlpatterns = [
   path('<int:tx_id>/bankAccountCreate/', views.BankAccountCreateView.as_view(), name='bankAccountCreate'),  # 24/07/14追加
 
   path('passwordReset_buyer/', views.MyPasswordResetView_buyer.as_view(), name='passwordReset_buyer'),
-  path('accounts/passwordResetDone_buyer/', views.MyPasswordResetDoneView_buyer.as_view(), name='passwordResetDone_buyer'),
+  path('passwordResetDone_buyer/', views.MyPasswordResetDoneView_buyer.as_view(), name='passwordResetDone_buyer'),
   path('passwordReset_buyer/<uidb64>/<token>/', views.MyPasswordResetConfirmView_buyer.as_view(), name='passwordResetConfirm_buyer'),
 
   path('passwordReset_seller/', views.MyPasswordResetView_seller.as_view(), name='passwordReset_seller'),
-  path('accounts/passwordResetDone_seller/', views.MyPasswordResetDoneView_seller.as_view(), name='passwordResetDone_seller'),
+  path('passwordResetDone_seller/', views.MyPasswordResetDoneView_seller.as_view(), name='passwordResetDone_seller'),
   path('passwordReset_seller/<uidb64>/<token>/', views.MyPasswordResetConfirmView_seller.as_view(), name='passwordResetConfirm_seller'),
 
   path('passwordReset_admin/', views.MyPasswordResetView_admin.as_view(), name='passwordReset_admin'),
-  path('accounts/passwordResetDone_admin/', views.MyPasswordResetDoneView_admin.as_view(), name='passwordResetDone_admin'),
+  path('passwordResetDone_admin/', views.MyPasswordResetDoneView_admin.as_view(), name='passwordResetDone_admin'),
   path('passwordReset_admin/<uidb64>/<token>/', views.MyPasswordResetConfirmView_admin.as_view(), name='passwordResetConfirm_admin'),
 
   path('profileEdit_buyer/', views.ProfileEditView_buyer.as_view(), name='profileEdit_buyer'),

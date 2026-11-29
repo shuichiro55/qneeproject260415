@@ -27,6 +27,31 @@ ALLOWED_HOSTS =env.list('ALLOWED_HOSTS')
 print(f'ALLOWED_HOSTS={ALLOWED_HOSTS}')
 #ALLOWED_HOSTS = ['*']
 
+# 本番環境のみAWSのS3を使うためのインストール 20261126
+# ベースの INSTALLED_APPS に追加する（上書きではない）
+INSTALLED_APPS += [
+    "storages",
+]
+
+STORAGES = {
+    "default": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": "my-app-private-media",  # 作成したS3バケット名
+            "region_name": "ap-northeast-1",        # リージョン
+            "location": "media",                    # バケット内の保存先プレフィックス（任意）
+            "default_acl": None,                    # パブリック公開しない（非公開）
+            "querystring_auth": True,               # 署名付きURLを発行してアクセスを許可
+            "querystring_expire": 3600,             # 署名付きURLの有効期限（秒。例: 1時間）
+            "file_overwrite": False,                # 同名ファイルの意図しない上書きを防止
+        },
+    },
+    "staticfiles": {
+        # 静的ファイル(CSS/JS)をEC2のNginx等から配信する場合はそのまま維持
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}
+
 LOGGING = {
 
   # スキームバージョンは「1」固定

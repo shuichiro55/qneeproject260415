@@ -171,12 +171,12 @@
               
                 <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                   name="next"
-                  value="ToEditPermission_{{applyUser.id}}" >
+                  value="ToEditPermission" >
                   ① 権限編集</button>
 
                 <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                   name="next"
-                  value="ToApproveUser_{{applyUser.id}}"
+                  value="ToApproveUser"
                   {% if applyUser.status == 3 %} disabled {% endif %}>
                   ② 承認　　</button> 
                 
@@ -339,12 +339,12 @@
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToEditPermission_{{applyUser.id}}" >
+                    value="ToEditPermission" >
                     ① 権限編集</button>
 
                   <button type="submit" class="btn btn-primary flex-grow-1 px-0 ms-1 shadow"
                     name="next"
-                    value="ToApproveUser_{{applyUser.id}}"
+                    value="ToApproveUser"
                     {% if applyUser.status == 3 %} disabled {% endif %}>
                     ② 承認　　</button>
 
@@ -406,7 +406,7 @@
                             キャンセル</button>
                           <button type="submit" class="btn btn-danger"
                             name="next"
-                            value="ToRefuseUser_{{applyUser.id}}">否認を確定して通知</button>
+                            value="ToRefuseUser">否認を確定して通知</button>
                         </div>
 
                       </form>

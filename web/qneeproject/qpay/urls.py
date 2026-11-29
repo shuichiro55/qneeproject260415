@@ -36,8 +36,8 @@ urlpatterns = [
   path('<int:page_number>/txApprove_buyer/', views.TxApproveView_buyer.as_view(), name='txApprove_buyer'),
   path('<int:tx_id>/txApprove_buyer/', views.TxApproveView_buyer.as_view(), name='txApprove_buyer'),
 
-  path('txApproveDetailPre_buyer/<token>/', views.TxApproveDetailPreView_buyer.as_view(), name='txApproveDetailPre_buyer'),
-  path('<int:tx_id>/txApproveDetail_buyer/', views.TxApproveDetailView_buyer.as_view(), name='txApproveDetail_buyer'),
+ # path('txApproveDetailPre_buyer/<token>/', views.TxApproveDetailPreView_buyer.as_view(), name='txApproveDetailPre_buyer'),
+  path('<str:token>/txApproveDetail_buyer/', views.TxApproveDetailView_buyer.as_view(), name='txApproveDetail_buyer'),
 
   path('<int:tx_id>/txListDetail_buyer/', views.TxListDetailView_buyer.as_view(), name='txListDetail_buyer'),
   path('<int:tx_id>/<int:page_number>/txListDetail_buyer/', views.TxListDetailView_buyer.as_view(), name='txListDetail_buyer'),
@@ -48,10 +48,10 @@ urlpatterns = [
   path('txInbox/', views.TxInboxView_admin.as_view(), name='txInbox'),
   #path('<int:page_number>/txInbox/', views.TxInboxView.as_view(), name='txInbox'),
 
-  path('txInboxDetailPre/<token>/', views.TxInboxDetailPreView_admin.as_view(), name='txInboxDetailPre'),
+  #path('txInboxDetailPre/<token>/', views.TxInboxDetailPreView_admin.as_view(), name='txInboxDetailPre'),
 
   # path('txInboxDetail/', views.TxInboxDetailView_admin.as_view(), name='txInboxDetail'),
-  path('<int:tx_id>/txInboxDetail/', views.TxInboxDetailView_admin.as_view(), name='txInboxDetail'),
+  path('<str:token>/txInboxDetail/', views.TxInboxDetailView_admin.as_view(), name='txInboxDetail'),
   path('<int:tx_id>/<int:page_number>/txInboxDetail/', views.TxInboxDetailView_admin.as_view(), name='txInboxDetail'),
   # 「int:page_number」は承認後、txInboxにおいて結果を確認するときに使う
 

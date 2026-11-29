@@ -4,24 +4,59 @@ from accounts.models import CustomUser, LegalEntity
 ##from accounts.models import LegalEntity
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from django.core.validators import FileExtensionValidator
 import os
 import datetime
 
+from django.core.validators import FileExtensionValidator
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.exceptions import ValidationError
+
 from decimal import Decimal
 
 usermodel = get_user_model()
-  
+import magic
+
+# 許可するMIMEタイプと拡張子の対応表
+ALLOWED_EVIDENCE_MIMES = {
+    'image/jpeg': ['.jpg', '.jpeg'],
+    'image/png': ['.png'],
+    'application/pdf': ['.pdf'],
+}
+
+def validate_evidence_file(file):
+    """python-magicを使ってファイルの実際のMIMEタイプと拡張子の整合性を検証する"""
+    initial_pos = file.tell()
+    file.seek(0)
+    mime_type = magic.from_buffer(file.read(2048), mime=True)
+    file.seek(initial_pos)
+
+    if mime_type not in ALLOWED_EVIDENCE_MIMES:
+        raise ValidationError(
+            _('許可されていないファイル形式です（検出された形式: %(mime)s）。JPG, PNG, PDFのみアップロード可能です。'),
+            params={'mime': mime_type},
+        )
+
+    # 偽装防止：中身（MIME）と拡張子が一致しているかもチェック（例：PDFの中身なのに.jpg拡張子を弾く）
+    ext = os.path.splitext(file.name)[1].lower()
+    if ext not in ALLOWED_EVIDENCE_MIMES[mime_type]:
+        raise ValidationError(
+            _('ファイルの内容と拡張子が一致しません。正しい拡張子のファイルをアップロードしてください。')
+        )
+    
 def user_directory_path(instance, filename):
-  dateTime = datetime.datetime.now()  # 現在の時刻を取得
-  date_dir = datetime.datetime.now().strftime('%Y%m%d_%H-%M-%S')  # 年/月/日のフォーマットの作成
-  time_stamp = datetime.datetime.now().strftime('%H-%M-%S_')  # 時-分-秒のフォーマットを作成
-  new_filename = time_stamp + filename  # 実際のファイル名と結合
-  user_directory = os.path.join(date_dir, new_filename)  # 階層構造にする
-  #le = LegalEntity.objects.get(pk=instance.sellerEntity_id)
-  print(f'instance.sellerEntity_id={instance.sellEntity_id} in qpay, models.py, user_directory_path')
-  return "upload/entity{0}_tx{1}/{2}".format(instance.sellEntity_id, instance.id, user_directory)
+    """安全なファイル名を生成して保存パスを返す"""
+    now = timezone.now()  # Django標準のtimezone.now()を推奨
+    date_dir = now.strftime('%Y%m%d_%H-%M-%S')
+    time_stamp = now.strftime('%H-%M-%S_')
+    
+    # 元のファイル名は使わず、拡張子だけ取得してUUIDで一意なファイル名にする
+    ext = os.path.splitext(filename)[1].lower()
+    safe_filename = f"{time_stamp}{uuid.uuid4().hex[:12]}{ext}"
+    
+    user_directory = os.path.join(date_dir, safe_filename)
+    tx_id = instance.id if instance.id else 'temp'
+    
+    return f"upload/entity{instance.sellEntity_id}_tx{tx_id}/{user_directory}"
 
 
 class TxStatus(models.IntegerChoices):
@@ -88,12 +123,18 @@ class QpayTx(models.Model):
   )
   exPayment_date = models.DateField(_('当初報酬日'), null=True)
 
-
   evidence = models.FileField(
     _('ご報酬の証明（請求書など）'),
-    upload_to = user_directory_path , 
-    validators=[FileExtensionValidator(['jpg', 'png', 'jpeg', 'pdf', ])], null=True, default=None) 
-
+    upload_to=user_directory_path,
+    validators=[
+      FileExtensionValidator(['jpg', 'png', 'jpeg', 'pdf']),
+      validate_evidence_file,  # Magicによる検証を追加
+    ],
+    null=True,
+    blank=True,  # フォームで任意入力にする場合はblank=Trueも併用を推奨
+    default=None
+  )
+  
   txStatus = models.IntegerField(choices=TxStatus.choices, default=0, verbose_name='処理状況 No')
   txStatus_char = models.CharField(max_length=20, null=False, blank=False, default="未処理", verbose_name='処理状況')
   
