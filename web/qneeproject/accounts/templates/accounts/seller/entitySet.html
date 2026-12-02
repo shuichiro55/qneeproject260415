@@ -92,7 +92,7 @@
                 <input type="radio"
                   id="id_radio1"
                   name="next1_corp"
-                  value="ToCreateEntity_{{user.id}}"
+                  value="ToCreateEntity|{{user.id}}"
                   autocomplete="off">
                 新規ゲスト登録
               </label>
@@ -124,7 +124,7 @@
             <div class= "d-flex justify-content-center mt-5">
               <button type="submit" class="btn btn-primary shadow"
                 name="next1_corp"
-                value="ToEntityCreate_{{user.id}}" >
+                value="ToEntityCreate|{{user.id}}" >
                 ゲストの新規登録へ</button>
             </div>
           </form>
@@ -349,12 +349,12 @@
 
                 <button type="submit" class="btn btn-outline-primary flex-grow-1 shadow"
                   name="next2_corp"
-                  value="ToStopProcess_{{user.id}}">
+                  value="ToStopProcess|{{user.id}}">
                   手続きを止める</button>
 
                 <button type="submit" class="btn btn-primary flex-grow-1 ms-1 shadow"
                   name="next2_corp"
-                  value="ToConfirm_{{user.id}}">
+                  value="ToConfirm|{{user.id}}">
                   入力情報の確認へ</button>
               </div>
             </div>
@@ -471,12 +471,12 @@
               <div class="mt-3 d-flex justify-content-center">
                 <button type="submit" class="btn btn-outline-primary flex-grow-1 shadow"
                   name="next2_corp"
-                  value="BackToInput_{{user.id}}_{{entity.id}}">
+                  value="BackToInput|{{user.id}}|{{entity.id}}">
                   戻る</button>
 
                 <button type="submit" class="btn btn-primary flex-grow-1 ms-1 shadow"
                   name="next2_corp"
-                  value="ToSave&Apply_{{user.id}}_{{entity.id}}">
+                  value="ToSave&Apply|{{user.id}}|{{entity.id}}">
                   登録して規約の同意へ</button>
               </div>
 

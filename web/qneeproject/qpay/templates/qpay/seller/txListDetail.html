@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load qpay_filter %}
 
 {% block content %}
 
@@ -50,7 +51,7 @@
       <div class="col-md-9 col-lg-6">
 
         <form method="GET"
-          action="{% url 'qpay:txList_seller' tx.id page_number %}"
+          action="{% url 'qpay:txList_seller' tx.id|to_token_tx page_number %}"
           class="form-group"
           style="background-color: transparent !important; border-color:transparent !important;">
       

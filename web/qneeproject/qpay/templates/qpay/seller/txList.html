@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load qpay_filter %}
 
 {% block content %}
 
@@ -90,7 +91,7 @@
                   <td rowspan="3" 
                     style="width:70px;
                     vertical-align:middle; text-align:center">
-                    <a href="{% url 'qpay:txListDetail_seller' item.id page_obj.number %}"
+                    <a href="{% url 'qpay:txListDetail_seller' item.id|to_token_tx page_obj.number %}"
                       class="btn btn-outline-primary px-1 w-100">表示</a>
                   </td>
                 </tr>
@@ -246,7 +247,7 @@
                   <td rowspan="3" 
                     style="width:70px;
                     vertical-align:middle; text-align:center">
-                    <a href="{% url 'qpay:txListDetail_seller' item.id page_obj.number %}"
+                    <a href="{% url 'qpay:txListDetail_seller' item.id|to_token_tx page_obj.number %}"
                       class="btn btn-outline-primary px-1 w-100">表示</a>
                   </td>
                 </tr>

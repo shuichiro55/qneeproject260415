@@ -53,7 +53,7 @@
               <button type="submit"
                 class="btn btn-outline-primary py-1 rounded-3"
                 style="--bs-btn-bg: #ffffff;"
-                name="next1" value="Edit_{{loginUser.id}}">
+                name="next1" value="Edit|{{loginUser.id}}">
                 <i class="bi bi-pencil-square me-1"></i>
                 権限を編集</button>
             {% else %}
@@ -64,7 +64,7 @@
                 <button type="submit"
                   class="btn btn-outline-primary py-1 rounded-3"
                   style="--bs-btn-bg: #ffffff;"
-                  name="next1" value="Edit_{{loginUser.id}}" disabled>
+                  name="next1" value="Edit|{{loginUser.id}}" disabled>
                   <i class="bi bi-pencil-square me-1"></i>
                   権限を編集</button>
               </span>
@@ -181,7 +181,7 @@
                   <button type="submit"
                     class="py-1 btn btn-outline-primary rounded-3 shadow-sm"
                     style="--bs-btn-bg: #ffffff;"
-                    name="next1" value="Edit_{{eachUser.id}}">
+                    name="next1" value="Edit|{{eachUser.id}}">
                     <i class="bi bi-pencil-square me-1"></i>
                     権限を編集</button>
                     <!-- リストではname="next1"」とし、編集画面ではname="next2"」とする-->
@@ -193,7 +193,7 @@
                     <button type="submit"
                       class="py-1 btn btn-outline-primary rounded-3 shadow-sm"
                       style="--bs-btn-bg: #ffffff;"
-                      name="next1" value="Edit_{{eachUser.id}}" disabled>
+                      name="next1" value="Edit|{{eachUser.id}}" disabled>
                       <i class="bi bi-pencil-square me-1"></i>
                       権限を編集</button>
                   </span>

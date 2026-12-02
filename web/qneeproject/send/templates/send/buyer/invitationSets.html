@@ -3,6 +3,7 @@
 {% load humanize %}
 {% load form_tags %}
 {% load bootstrap_icons %}
+{% load send_filter %}
 
 {% block title %}各種案内{% endblock %}
 
@@ -779,8 +780,8 @@
                   <tr>
                     <td style="text-align:center">
                       <input type="checkbox"ta
-                        name="name_exclusionCheck_{{sellUser.pk}}"
-                        value="{{ sellUser.pk }}">
+                        name="name_exclusionCheck_{{sellUser.id|to_token_user}}"
+                        value="{{ sellUser.id|to_token_user }}">
                     </td>
                     <td>{{ sellUser.personname }}</td>
                     <td>{{ sellUser.email }}</td>
@@ -820,7 +821,7 @@
                         <td style="text-align:center">
                           <input type="checkbox"
                             name="name_checkbox"
-                            value="{{ item.pk }}">
+                            value="{{ item.id|to_token_user }}">
                         </td>
                         <td>{{ sellUser.personname }}</td>
                         <td>{{ sellUser.email }}</td>
@@ -947,7 +948,7 @@
               <button
                 class="btn btn-primary shadow"
                 name="nextWhen"
-                value="ToSaveSendSets_{{buyUser.id}}_{{buyEntity.id}}">
+                value="ToSaveSendSets_{{buyUser.id|to_token_user}}_{{buyEntity.id|to_token_entity}}">
                 設定を変更する
               </button>
             </div>
@@ -1025,7 +1026,7 @@
                         <td style="text-align:center">
                           <input type="checkbox"
                             name="name_checkbox"
-                            value="{{ item.pk }}">
+                            value="{{ item.id|to_token_user }}">
                         </td>
                         <td>{{ sellUser.personname }}</td>
                         <td>{{ sellUser.email }}</td>

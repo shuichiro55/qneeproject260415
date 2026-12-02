@@ -4,147 +4,203 @@
 
 {% block content %}
 
-<div class="authentication-bg align-items-start">
+<style>
+  /* PC・スマホ共通のすっきりしたリストカードUI */
+  .settings-item {
+    display: flex;
+    align-items: center;
+    background-color: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    text-decoration: none;
+    color: #212529;
+    transition: all 0.2s ease;
+  }
+  .settings-item:hover {
+    border-color: cornflowerblue;
+    background-color: #f8fbff;
+    transform: translateY(-2px);
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.06) !important;
+    color: cornflowerblue;
+  }
+  .settings-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background-color: rgba(100, 149, 237, 0.12);
+    color: cornflowerblue;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  .settings-item:hover .settings-icon {
+    background-color: cornflowerblue;
+    color: #ffffff;
+  }
+  /* 退会手続き用の警告スタイル */
+  .settings-item.is-danger:hover {
+    border-color: #dc3545;
+    background-color: #fff8f8;
+    color: #dc3545;
+  }
+  .settings-item.is-danger .settings-icon {
+    background-color: rgba(220, 53, 69, 0.1);
+    color: #dc3545;
+  }
+  .settings-item.is-danger:hover .settings-icon {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+  /* 右端の矢印アニメーション */
+  .settings-arrow {
+    transition: transform 0.2s ease;
+  }
+  .settings-item:hover .settings-arrow {
+    transform: translateX(4px);
+  }
+</style>
 
+<div class="authentication-bg align-items-start py-3">
   <div class="container">
 
+    <!-- メッセージ表示 -->
     {% if messages %}
-      <div class="mt-2 mx-2 messages row justify-content-center">
+    <div class="messages row justify-content-center mb-3">
+      <div class="col-12 col-lg-9">
         {% for message in messages %}
-          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
-            <span>{{ message }}</span>
-          </div>
+        <div class="py-2 px-3 mb-2 alert alert-{{ message.tags }} rounded-2 shadow-sm" role="alert">
+          <span>{{ message }}</span>
+        </div>
         {% endfor %}
       </div>
+    </div>
     {% endif %}
 
-    <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
-      aria-label="breadcrumb" role="navigation">
-      
-      <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
-        <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_buyer' %}">
-          {% bs_icon 'house' color='cornflowerblue' size='1.2em' %}
-          マイページトップ</a></li>
-        <li class="breadcrumb-item" aria-current="page">
-          {% bs_icon 'gear' color='text-secondary' size='1.2em' %}
-          設定メニュー</li>
+    <!-- パンくずリスト -->
+    <nav class="bg-white rounded-3 border shadow-sm px-3 py-2" aria-label="breadcrumb">
+      <ol class="breadcrumb mb-0" style="font-size: 0.85rem;">
+        <li class="breadcrumb-item">
+          <a href="{% url 'accounts:mypage_buyer' %}" class="text-decoration-none">
+            {% bs_icon 'house' color='cornflowerblue' size='1.1em' %} マイページトップ
+          </a>
+        </li>
+        <li class="breadcrumb-item active text-secondary" aria-current="page">
+          {% bs_icon 'gear' color='secondary' size='1.1em' %} 設定メニュー
+        </li>
       </ol>
     </nav>
 
-    <div class="d-flex justify-content-center mt-5">
-      <span class="">{% bs_icon 'gear-fill' color='deeppink' size='1.7em' %}</span>
-      <h5 class="text-secondary ms-3"><b>設定メニュー</b></h5>
+    <!-- ページタイトル -->
+    <div class="text-center mt-4 mt-md-5 mb-3 mb-md-4">
+      <div class="d-inline-flex align-items-center justify-content-center">
+        {% bs_icon 'gear-fill' color='deeppink' size='1.7em' %}
+        <h4 class="text-dark ms-2 mb-0 fw-bold">設定メニュー</h4>
+      </div>
+      <p class="text-muted small mt-1 mb-0">アカウント情報やユーザー権限の管理を行います</p>
     </div>
 
+    <!-- メニューリスト（スマホ1列 / PC2列） -->
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-9">
+        <div class="p-3 p-md-4 p-lg-5 bg-light border rounded-4 shadow-sm">
+          <div class="row row-cols-1 row-cols-md-2 g-3">
 
-    <div class="row justify-content-center mt-3">
-      <div class="col-lg-9 p-5 mx-3 bg-light border border-top rounded shadow">
+            <!-- ユーザー参加承認（未承認がある場合のみ表示） -->
+            {% if cnt_toBeApproved_add >= 1 %}
+            <div class="col">
+              <a href="{% url 'accounts:userAdd_buyer' %}?next=Permission" class="settings-item h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-person-add"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="fw-bold">ユーザー参加承認</span>
+                    <span class="badge bg-danger rounded-pill">
+                      {{ cnt_toBeApproved_add }}件
+                      <span class="visually-hidden">未承認データ</span>
+                    </span>
+                  </div>
+                  <div class="text-muted small text-truncate mt-1">新規参加リクエストの確認と承認</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
+            {% endif %}
 
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3" >
+            <!-- 登録情報変更 -->
+            <div class="col">
+              <a href="{% url 'accounts:profileEdit_buyer' %}?next=History" class="settings-item h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-pencil-square"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="fw-bold">登録情報変更</span>
+                    {% if flag_sendback == 1 %}
+                    <span class="badge bg-danger rounded-pill">
+                      差戻し
+                      <span class="visually-hidden">差戻データ</span>
+                    </span>
+                    {% endif %}
+                  </div>
+                  <div class="text-muted small text-truncate mt-1">企業情報や担当者の編集</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
 
-          {% if cnt_toBeApproved_add >= 1 %}
-        
-            <form method="GET" action="{% url 'accounts:userAdd_buyer' %}">
-              {% csrf_token %}
+            <!-- パスワード変更 -->
+            <div class="col">
+              <a href="{% url 'accounts:passwordChange_buyer' %}?next=History" class="settings-item h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-key"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="fw-bold">パスワード変更</div>
+                  <div class="text-muted small text-truncate mt-1">ログインパスワードの再設定</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
 
+            <!-- ユーザー権限設定 -->
+            <div class="col">
+              <a href="{% url 'accounts:permissionSets_buyer' %}?next=Permission" class="settings-item h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-people"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="fw-bold">ユーザー権限設定</div>
+                  <div class="text-muted small text-truncate mt-1">メンバーの操作権限を管理</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
 
-              <button type="submit"
-                class="MenuBtn2 color-9 w-100 rounded-1 shadow"
-                name="next"
-                value="Permission">
+            <!-- 退会手続き -->
+            <div class="col">
+              <a href="{% url 'accounts:accountDelete_buyer' %}?next=History" class="settings-item is-danger h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-person-x"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="fw-bold">退会手続き</div>
+                  <div class="text-muted small text-truncate mt-1">アカウントの削除と利用停止</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
 
-                <span class="MenuBtn2IconCircle">
-                  <i class="bi bi-person-add" style="font-size:2.2em; color:cornflowerblue"></i>
-                </span>
-                ユーザー参加承認
-
-                {% if cnt_toBeApproved_add >= 1 %}
-                  　
-                  <span class="badge bg-danger text-light rounded-1">
-                    {{ cnt_toBeApproved_add }}
-                  </span>
-                  <span class="visually-hidden">未承認データ</span>
-                {% endif %}
-
-              </button>
-            </form> <!-- end col -->
-          {% endif %}
-        
-          <form method="GET" action="{% url 'accounts:profileEdit_buyer' %}">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow"
-              name="next"
-              value="History">
-            
-              <span class="MenuBtn2IconCircle pt-1">
-                <i class="bi bi-pencil-square" style="font-size:2.0em; color:cornflowerblue"></i>
-              </span>
-              登録情報変更
-
-              {% if flag_sendback == 1 %}
-                　
-                <span class="badge bg-danger text-light rounded-1">
-                  1
-                </span>
-                <span class="visually-hidden">差戻データ</span>
-              {% endif %}
-
-            </button>
-          </form>
-
-          <form method="GET" action="{% url 'accounts:passwordChange_buyer' %}">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow"
-              name="next"
-              value="History">
-            
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-key" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              パスワード変更
-            </button>
-          </form>
-
-          <form method="GET" action="{% url 'accounts:permissionSets_buyer' %}">
-            {% csrf_token %}
-            
-            <button type="submit"
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow"
-              name="next"
-              value="Permission">
-
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-people" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              ユーザー権限設定
-
-            </button>
-
-          </form> <!-- end col -->
-
-          <form method="GET" action="{% url 'accounts:accountDelete_buyer' %}">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow"
-              name="next"
-              value="History">
-            
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-person-x" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              退会手続き
-            </button>
-          </form>
-
-        </div> <!-- end row row-cols-->
+          </div> <!-- end row -->
+        </div>
       </div>
     </div> <!-- end row -->
-  </div> <!-- end container-->
+
+  </div> <!-- end container -->
 </div>
 
 

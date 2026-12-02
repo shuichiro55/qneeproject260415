@@ -4,321 +4,155 @@
 
 {% block content %}
 
-<div class="authentication-bg align-items-start">
-
+<div class="authentication-bg min-vh-100 py-4">
   <div class="container">
 
+    <!-- メッセージ表示 -->
     {% if messages %}
-      <div class="mt-2 mx-2 messages row justify-content-center">
+    <div class="messages row justify-content-center mb-3">
+      <div class="col-lg-10">
         {% for message in messages %}
-          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
-            <span>{{ message }}</span>
-          </div>
+        <div class="alert alert-{{ message.tags }} py-2 mb-2 rounded-3 shadow-sm border-0" role="alert">
+          {{ message }}
+        </div>
         {% endfor %}
       </div>
+    </div>
     {% endif %}
 
-    <!-- 画面固定のユーザー情報カード -->
-    <div class="position-fixed bottom-0 end-0 m-3 px-3 py-2 bg-white border rounded shadow-lg" style="z-index: 1050; max-width: 250px;">
-      <div class="d-flex align-items-center">
-        <div class="flex-grow-1">
-          <div class="small text-muted fw-bold">ログイン中のユーザー</div>
-          <!-- DjangoのコンテキストからIDとメールアドレスを表示 -->
-          <div class="text-dark truncate" style="font-size: 0.85rem;">{{ loginUser.personname }}さん</div>
-          <div class="text-secondary" title="{{ loginUser.email }}" style="font-size: 0.65rem;">{{ user.email }}</div>
-          <!-- <div class="text-secondary small text-truncate" title="{{ loginUser.email }}">{{ user.email }}</div> -->
+    <!-- ヘッダー＆ユーザー情報 -->
+    <div class="row justify-content-center mb-4">
+      <div class="col-lg-10">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center bg-white p-3 px-4 rounded-4 shadow-sm border-top">
+          <div class="d-flex align-items-center mb-2 mb-md-0">
+            <div class="p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="background-color: #ffe4f0;">
+              {% bs_icon 'menu-app' color='#ff4d94' size='1.6em' %}
+            </div>
+            <h4 class="mb-0 fw-bold" style="color: #334155;">操作メニュー</h4>
+          </div>
+          <div class="text-md-end border-top border-md-0 pt-2 pt-md-0">
+            <span class="badge rounded-pill px-2 py-1 me-1" style="background-color: #e0f2fe; color: #0284c7;">ログイン中</span>
+            <span class="fw-bold text-dark small">{{ loginUser.personname }}さん</span>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ user.email }}</div>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="d-flex justify-content-center pt-5 pb-2">
-      <h5 class="text-secondary pt-1">
-      <b>操作メニュー</b></h5>
-      <span class="ms-3">{% bs_icon 'menu-app' color='deeppink' size='2.5em' %}</span>
-    </div>
+    <!-- メインメニュー（PC：3列 / タブレット：2列 / スマホ：1列） -->
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
 
-    <!-- 小さい画面用の表示（スマホ含む） -->
-    <div class="d-lg-none">
-
-      <div class="row justify-content-center mt-4 mx-3">
-        <div class="col-md-10">
-
-          <form method="GET" action="{% url 'qpay:txInbox' %}"
-            class="mt-3 js-submit-form">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn1 color-9"
-              name="next"
-              value="ApplyQpay">
-
-              <span class="MenuBtn1IconCircle pt-2">
-                <i class="bi bi-inbox" style="font-size:2.0em; color:cornflowerblue"></i>
-              </span>
-              <span class="MenuBtn1Text">
-                <h5>QPAYインボックス</h5>
-              </span>
-              {% if cnt_toBePayed_qpay >= 1 %}
-                <span class="badge bg-danger text-light rounded-1 ms-2 mb-1">
+          <!-- 1. Qnee PAYインボックス（ピンク系） -->
+          <div class="col">
+            <form method="GET" action="{% url 'qpay:txInbox' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="ApproveQpay" class="card h-100 w-100 text-start border-0 shadow-sm rounded-4 p-3 pb-2 btn text-dark position-relative pop-compact-card">
+                {% if cnt_toBePayed_qpay >= 1 %}
+                <span class="position-absolute top-0 end-0 m-2 badge rounded-pill bg-danger fs-6 shadow-sm">
                   {{ cnt_toBePayed_qpay }}
                 </span>
-                <span class="visually-hidden">未送金データ</span>
-              {% endif %}
-            </button>
-          </form>
-        </div> <!-- end of col -->
-      </div> <!-- end of row -->
+                {% endif %}
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="background-color: #ffe4f0; min-width: 46px; height: 46px;">
+                    {% bs_icon 'inbox' color='#ff4d94' size='1.6em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold" style="color: #1e293b;">Qnee PAYインボックス</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">パートナーが承認したQnee PAY申請データの確認・承認を行います。</p>
+              </button>
+            </form>
+          </div>
 
+          <!-- 2. 取引履歴・書類発行（ブルー系） -->
+          <div class="col">
+            <form method="GET" action="{% url 'qpay:txList_admin' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="Issue" class="card h-100 w-100 text-start border-0 shadow-sm rounded-4 p-3 pb-2 btn text-dark pop-compact-card">
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="background-color: #e0f2fe; min-width: 46px; height: 46px;">
+                    {% bs_icon 'receipt-cutoff' color='#0ea5e9' size='1.6em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold" style="color: #1e293b;">取引履歴・書類発行</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">過去の取引・契約状況の確認や各種書類を発行します。</p>
+              </button>
+            </form>
+          </div>
 
-      <div class="row justify-content-center mt-1 mx-3">
-        <div class="col-md-10">
+          <!-- 3. パートナー清算情報（グリーン系） -->
+          <div class="col">
+            <form method="GET" action="{% url 'qpay:clearingList_admin' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="ApplyQpay" class="card h-100 w-100 text-start border-0 shadow-sm rounded-4 p-3 pb-2 btn text-dark pop-compact-card">
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="background-color: #dcfce7; min-width: 46px; height: 46px;">
+                    {% bs_icon 'wallet2' color='#10b981' size='1.6em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold" style="color: #1e293b;">パートナー清算情報</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">パートナーごとの清算ステータスを確認します。</p>
+              </button>
+            </form>
+          </div>
 
-          <form method="GET" action="{% url 'qpay:txList_admin' %}"
-            class="mt-3 js-submit-form">
-            {% csrf_token %}
+          <!-- 4. 招待エージェント（オレンジ系） -->
+          <div class="col">
+            <form method="GET" action="{% url 'send:invitationAgt' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="Send" class="card h-100 w-100 text-start border-0 shadow-sm rounded-4 p-3 pb-2 btn text-dark pop-compact-card">
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="background-color: #ffedd5; min-width: 46px; height: 46px;">
+                    {% bs_icon 'envelope' color='#f97316' size='1.6em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold" style="color: #1e293b;">招待エージェント</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">新規エージェントへの招待案内を送信します。</p>
+              </button>
+            </form>
+          </div>
 
-            <button type="submit"
-              class="MenuBtn1 color-9"
-              name="next"
-              value="Issue">
-
-              <span class="MenuBtn1IconCircle pt-2">
-                <i class="bi bi-receipt-cutoff" style="font-size:2.0em; color:cornflowerblue"></i>
-              </span>
-              <span class="MenuBtn1Text">
-                <h5 class="ms-2">取引履歴・書類発行</h5>
-              </span>
-
-            </button>
-          </form>
-
-        </div> <!-- end of col -->
-      </div> <!-- end of row -->
-
-
-      <div class="row justify-content-center mt-1 mx-3">
-        <div class="col-md-10">
-
-          <form method="GET" action="{% url 'qpay:clearingList_admin' %}"
-            class="mt-3 js-submit-form">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn1 color-9"
-              name="next"
-              value="ApplyQpay">
-
-              <span class="MenuBtn1IconCircle pt-2">
-                <i class="bi bi-wallet2" style="font-size:2.0em; color:cornflowerblue"></i>
-              </span>
-              <span class="MenuBtn1Text">
-                <h5>パートナー清算情報</h5>
-              </span>
-              {% if 0 %}
-                <span class="badge bg-danger text-light rounded-1 ms-2 mb-1">
-
-                </span>
-                <span class="visually-hidden">未清算データ</span>
-              {% endif %}
-            </button>
-          </form>
-        </div> <!-- end of col -->
-      </div> <!-- end of row -->
-
-
-      <div class="row justify-content-center mt-1 mx-3">
-        <div class="col-md-10">
-
-          <form method="GET" action="{% url 'send:invitationAgt' %}"
-            class="mt-3 js-submit-form">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn1 color-9"
-              name="next"
-              value="Send">
-
-              <span class="MenuBtn1IconCircle pt-2">
-                <i class="bi bi-envelope" style="font-size:2.0em; color:cornflowerblue"></i>
-              </span>
-              <span class="MenuBtn1Text">
-                <h5 class="ms-2">招待エージェント</h5>
-              </span>
-
-            </button>
-          </form>
-
-        </div> <!-- end of col -->
-      </div> <!-- end of row -->
-
-      <div class="row justify-content-center mt-1 mx-3">
-        <div class="col-md-10">
-
-          <form method="GET" action="{% url 'accounts:settings_admin' %}"
-            class="mt-3 js-submit-form">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn1 color-9"
-              name="next"
-              value="InfoEdit">
-
-              <span class="MenuBtn1IconCircle pt-2">
-                <i class="bi bi-gear" style="font-size:2.0em; color:cornflowerblue;"></i>
-              </span>
-              <span class="MenuBtn1Text">
-                <h5 class="ms-2">設定・承認</h5>
-              </span>
-
-              {% if cnt_toBeApproved_add >= 1 or cnt_toBeApproved_info >= 1 %}
-
-                <span class="badge bg-danger text-light rounded-1 ms-3 mb-1">
+          <!-- 5. 設定・承認（パープル系） -->
+          <div class="col">
+            <form method="GET" action="{% url 'accounts:settings_admin' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="InfoEdit" class="card h-100 w-100 text-start border-0 shadow-sm rounded-4 p-3 pb-2 btn text-dark position-relative pop-compact-card">
+                {% if cnt_toBeApproved_add >= 1 or cnt_toBeApproved_info >= 1 %}
+                <span class="position-absolute top-0 end-0 m-2 badge rounded-pill bg-danger fs-6 shadow-sm">
                   {{ cnt_toBeApproved_add|add:cnt_toBeApproved_info }}
                 </span>
-                <span class="visually-hidden">未承認データ</span>
-              {% endif %}
-            </button>
-          </form>
+                {% endif %}
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="background-color: #f3e8ff; min-width: 46px; height: 46px;">
+                    {% bs_icon 'gear' color='#a855f7' size='1.6em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold" style="color: #1e293b;">設定・承認</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">ユーザー追加や会社情報変更の承認・各種設定を行います。</p>
+              </button>
+            </form>
+          </div>
 
-        </div> <!-- end of col -->
-      </div> <!-- end of row -->
+          <!-- ▼ 今後メニューを増やす場合は、上の <div class="col">...</div> をコピーして追加 ▼ -->
+
+        </div>
+      </div>
     </div>
 
-
-    <div class="d-none d-lg-block">
-
-      <!-- row-cols-md-3が前の項を上書きを行っている -->
-      <div class="row justify-content-center mt-2 mx-4">
-        <div class="col-md-10">
-
-          <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 text-center" >
-
-            <div class="col mt-4">
-              <div class="card rounded-2 shadow">
-                <div class="card-header py-2">
-                  <h5 class="my-0 w-normal">
-                    QPAYインボックス
-                  </h5>
-                </div>
-
-                <div class="card-body shadow pb-0">
-                  {% bs_icon 'inbox' color='cornflowerblue' size='2.5em' %}
-
-                  <form method="GET" action="{% url 'qpay:txInbox' %}"
-                    class="mt-3 js-submit-form">
-                    {% csrf_token %}
-                    <button type="submit"
-                      class="w-100 shadow btn btn-outline-primary btn-sm"
-                      name="next"
-                      value="ApproveQpay">
-                      承認へ
-                      {% if cnt_toBePayed_qpay >= 1 %}
-                        <span class="badge bg-danger text-light rounded-1 ms-1">
-                          {{ cnt_toBePayed_qpay }}
-                        </span>
-                        <span class="visually-hidden">未送金データ</span>
-                      {% endif %}
-                    </button>
-                  </form>
-                </div>
-              </div>
-            </div>
-
-            <div class="col mt-4">
-              <div class="card rounded-2 shadow">
-                <div class="card-header py-2">
-                  <h5 class="my-0 fw-normal">取引・契約状況</h5>
-                </div>
-
-                <div class="card-body shadow pb-0">
-                  {% bs_icon 'receipt-cutoff' color='cornflowerblue' size='2.5em' %}
-
-                  <form method="GET" action="{% url 'qpay:txList_admin' %}"
-                    class="mt-3 js-submit-form">
-                    {% csrf_token %}
-
-                    <button type="submit"
-                      class="w-100 shadow btn btn-outline-primary btn-lg"
-                      name="next"
-                      value="Issue">
-                      ご確認へ</button>
-
-                      <!-- <button type="button" class="w-100 btn btn-lg btn-primary">手続きへ</button> -->
-                  </form>
-                </div>
-
-              </div>
-            </div>
-
-
-            <div class="col mt-4">
-              <div class="card rounded-2 shadow">
-                <div class="card-header py-2">
-                  <h5 class="my-0 fw-normal">
-                    案内エージェント
-                  </h5>
-                </div>
-
-                <div class="card-body shadow pb-0">
-                  {% bs_icon 'envelope' color='cornflowerblue' size='2.5em' %}
-
-                  <form method="GET" action="{% url 'send:invitationAgt' %}"
-                    class="mt-3 js-submit-form">
-                    {% csrf_token %}
-
-                    <button type="submit"
-                      class="w-100 shadow btn btn-outline-primary btn-sm"
-                      name="next"
-                      value="Send">操作へ</button>
-                  </form>
-                </div>
-
-              </div>
-            </div>
-
-            <div class="col mt-4">
-              <div class="card rounded-2 shadow">
-              <!-- <div class="card mb-4 rounded-3 shadow-sm border-primary"> -->
-                <div class="card-header py-2"> 
-                <!-- <div class="card-header py-3 text-bg-primary border-primary"> -->
-                  <h5 class="my-0 fw-normal">設定・承認</h5>
-                </div>
-                <div class="card-body shadow pb-0">
-                  {% bs_icon 'pencil-square' color='cornflowerblue' size='2.5em' %}
-
-                  <form method="GET" action="{% url 'accounts:settings_admin' %}"
-                    class="mt-3 js-submit-form">
-                    {% csrf_token %}
-                    
-                    <button type="submit" class="w-100 shadow btn btn-outline-primary btn-lg"
-                      name="next"
-                      value="myinfo">
-                      メニューへ
-                      
-                      <!-- ユーザー追加の承認待ち＋会社情報更新の承認待ちがある場合に件数表示（テスト未了） -->  
-                      {% if cnt_toBeApproved_add >= 1 or cnt_toBeApproved_info >= 1 %}
-
-                        <span class="badge bg-danger text-light rounded-1 ms-1">
-                          {{ cnt_toBeApproved_add|add:cnt_toBeApproved_info }}
-                        </span>
-                        <span class="visually-hidden">未承認データ</span>
-                      {% endif %}
-                    </button>
-                    <!-- <button type="button" class="w-100 btn btn-lg btn-primary">手続きへ</button> -->
-                  </form>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div> <!-- end of col -->
-      </div> <!-- end of row -->
-
-    </div> <!-- end of d-noe d-lg-block -->
-
   </div>
-
 </div>
+
+<!-- ホバー・タップ時のアニメーション用CSS -->
+<style>
+  .pop-compact-card {
+    background-color: #ffffff;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+  .pop-compact-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08) !important;
+    background-color: #fcfdff;
+  }
+  .pop-compact-card:active {
+    transform: translateY(0);
+  }
+</style>
 
 {% endblock %}
 

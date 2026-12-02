@@ -14,6 +14,7 @@ from django.core.exceptions import ValidationError
 from decimal import Decimal
 
 usermodel = get_user_model()
+import uuid
 import magic
 
 # 許可するMIMEタイプと拡張子の対応表

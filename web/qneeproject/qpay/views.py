@@ -20,7 +20,8 @@ from django.db.models import Q
 
 from django.contrib.sites.shortcuts import get_current_site
 from django.template.loader import render_to_string
-from django.core.signing import dumps, loads, BadSignature, SignatureExpired
+from django.core import signing
+from django.core.signing import BadSignature, SignatureExpired
 from django.conf import settings
 
 #from datetime import date
@@ -28,6 +29,9 @@ import datetime
 from django.utils import timezone
 from dateutil.relativedelta import relativedelta
 import calendar
+from .templatetags.qpay_filter import \
+  USER_SELECT_SALT, ENTITY_SELECT_SALT, \
+  TX_SELECT_SALT, FORM_SELECT_SALT, CLRINFO_SELECT_SALT 
 
 #import calendar
 
@@ -143,10 +147,14 @@ class TxListDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
   model = QpayTx
   template_name = "qpay/buyer/txListDetail.html"
   login_url = '/accounts/login_buyer/'
+  timeout_seconds = getattr(settings, 'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, *args, **kwargs):
 
-    tx = QpayTx.objects.get(pk=self.kwargs['tx_id'])
+    token_tx_id = self.kwargs.get('token_tx_id')
+    tx_id = signing.loads(
+      token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+    tx = QpayTx.objects.get(pk=tx_id)
     #vle = LegalEntity.objects.get(entityname=tx.buyEntityname)
 
     try:
@@ -208,6 +216,7 @@ class TxCreateView(LoginRequiredMixin, generic.CreateView):
   template_name = 'qpay/seller/txCreate.html'
   form_class = TxCreateForm
   login_url = '/accounts/login_seller/'
+  timeout_seconds = getattr(settings, 'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def dispatch(self, request, *args, **kwargs):
   
@@ -435,7 +444,10 @@ class TxCreateView(LoginRequiredMixin, generic.CreateView):
     # 申請手続きを終えてパートナー宛にメールで承認依頼
     if next.find('Complete') >= 0:
 
-      tx_id = next.split('_')[3]
+      token_tx_id = next.split('|')[3]
+      print(f'token_tx_id={token_tx_id}')
+      tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
       tx = QpayTx.objects.get(pk=tx_id)
       tx.txStatus = 1
       tx.txStatus_char = 'ゲスト申請済・パートナー承認前'
@@ -443,7 +455,8 @@ class TxCreateView(LoginRequiredMixin, generic.CreateView):
 
       tx.save()
 
-      QpayTx.objects.filter(pk__lt=tx_id, requested_at=None).delete()
+      QpayTx.objects.filter(
+        sellEntity=tx.sellEntity, pk__lt=tx_id, requested_at=None).delete()
       #「__lt=a」でaより小さい、[__lte=a]でa以下。AND条件は「,」でつなぐ
 
       # メール送付の処理
@@ -453,7 +466,7 @@ class TxCreateView(LoginRequiredMixin, generic.CreateView):
       context = {
         'protocol': self.request.scheme,
         'domain': domain,
-        'token': dumps(tx.pk),
+        'token': signing.dumps(tx.id, salt=TX_SELECT_SALT),
         'tx': tx,
       }
 
@@ -467,7 +480,7 @@ class TxCreateView(LoginRequiredMixin, generic.CreateView):
             'protocol': self.request.scheme,
             'domain': domain,
             'afterLogin': 'qpayApprove',
-            'token': dumps(tx.pk),
+            'token': signing.dumps(tx.id, salt=TX_SELECT_SALT),
             'tx': tx,
             'buyEntityApprover': eachUser,
           }
@@ -505,6 +518,7 @@ class TxReapplyView_seller(LoginRequiredMixin, generic.UpdateView):
   model = QpayTx
   template_name = 'qpay/seller/txCreate.html'
   form_class = TxReapplyForm
+  timeout_seconds = getattr(settings, 'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def dispatch(self, request, *args, **kwargs):
   
@@ -562,9 +576,14 @@ class TxReapplyView_seller(LoginRequiredMixin, generic.UpdateView):
 
       print(self.request.POST)
 
-      tx_id = actionBtn.split('_')[1]
-      form_index = actionBtn.split('_')[2]
-      
+      token_tx_id = actionBtn.split('|')[1]
+      tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+
+      token_form_index = actionBtn.split('|')[2]
+      form_index = signing.loads(
+        token_form_index, salt=FORM_SELECT_SALT, max_age=self.timeout_seconds)
+            
       tx = QpayTx.objects.get(pk=tx_id)
       user = UserModel.objects.get(email=self.request.user)
       print(f'self.request.user={self.request.user} in def post of TxReapplyView_seller')
@@ -650,7 +669,9 @@ class TxReapplyView_seller(LoginRequiredMixin, generic.UpdateView):
     # 申請データの編集を終え、再申請する
     if actionBtn.find('ToReapplyQpay') >= 0:
 
-      tx_id = actionBtn.split('_')[1]
+      token_tx_id = actionBtn.split('|')[1]
+      tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
       tx = QpayTx.objects.select_related('buyEntity').get(pk=tx_id)
 
       tx.txStatus = 1
@@ -674,7 +695,7 @@ class TxReapplyView_seller(LoginRequiredMixin, generic.UpdateView):
       for sellUser in sellEntityUsers:
 
         context1 = {
-          'token': dumps(tx.pk), # tx.pkを維持する必要ないので不要か
+          'token': signing.dumps(tx.id, salt=TX_SELECT_SALT), # tx.idを維持する必要ないので不要か
           'tx': tx,
           'afterLogin': 'qpayApprove',
         }
@@ -715,7 +736,9 @@ class TxReapplyView_seller(LoginRequiredMixin, generic.UpdateView):
     # ★★　申請を取り下げる
     if actionBtn.find('ToDropApply') >= 0:
 
-      tx_id = actionBtn.split('_')[1]
+      token_tx_id = actionBtn.split('|')[1]
+      tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
       tx = QpayTx.objects.select_related('buyEntity').get(pk=tx_id)
       
       tx.txStatus = -1
@@ -821,7 +844,8 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
 
     try:
       token_tx_id = self.kwargs.get('token')
-      tx_id = loads(token_tx_id, max_age=self.timeout_seconds)
+      tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
       self.request.session['tx_id'] = tx_id
 
     except BadSignature:
@@ -834,7 +858,7 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
     tx = QpayTx.objects.select_related(
       'sellUser', 'sendbackInfo_admin','sendbackInfo_buyer').get(pk=tx_id)
 
-    self.request.session['tx_id'] = tx.pk
+    self.request.session['tx_id'] = tx.id
     tx_id = self.request.session.get('tx_id')
     print(f'tx_id = {tx_id} in get of TxApproveDetailView_buyer')
 
@@ -847,7 +871,9 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
 
     print(f'before ToRejectQpay in post of TxApproceDetailView_buyer')
 
-    tx_id = self.kwargs['tx_id']
+    token_tx_id = self.kwargs.get('tx_id')
+    tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
     tx =QpayTx.objects.select_related('sellEntity', 'buyEntity').get(pk=tx_id)
     buyUser = UserModel.objects.get(email=self.request.user)
     # 承認・否認したユーザーを登録するために抽出しておく
@@ -887,7 +913,7 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
         context1 = {}
         context1 = {
           #'type1': 2,  # 承認された後、sellerがログインする場合の種別
-          'token': dumps(tx.pk), # tx.pkを維持する必要ないので不要か
+          'token': signing.dumps(tx.id, salt=TX_SELECT_SALT), # tx.idを維持する必要ないので不要か
           'tx': tx,
           'flag_bankAccountUnset':
             0 if tx.sellEntity.bankAccount is None else 1,
@@ -910,7 +936,7 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
         context2 = {}
         context2 = {
           #'type1': 2,  # 承認された後、sellerがログインする場合の種別
-          'token': dumps(tx.pk), # tx.pkを維持する必要ないので不要か
+          'token': signing.dumps(tx.id, salt=TX_SELECT_SALT), # tx.idを維持する必要ないので不要か
           'tx': tx,
           'flag_bankAccountUnset':
             0 if tx.sellEntity.bankAccount is None else 1,
@@ -997,7 +1023,7 @@ class TxApproveDetailView_buyer(LoginRequiredMixin, generic.UpdateView):
         for sellUser in sellEntityUsers:
 
           context1 = {
-            'token': dumps(tx.pk), # tx.pkを維持する必要ないので不要か
+            'token': signing.dumps(tx.id, salt=TX_SELECT_SALT), # tx.idを維持する必要ないので不要か
             'tx': tx,
             'sendbackReason': reason,
             'sendbackMessage': message,
@@ -1067,10 +1093,15 @@ class TxListDetailView_seller(LoginRequiredMixin, generic.UpdateView):
   login_url = '/accounts/login_seller/'
   model = QpayTx
   template_name = "qpay/seller/txListDetail.html"
+  timeout_seconds = getattr(settings, 'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, *args, **kwargs):
 
-    tx = QpayTx.objects.get(pk=self.kwargs['tx_id'])
+    token_tx_id = self.kwargs.get('token_tx_id')
+    tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+
+    tx = QpayTx.objects.get(pk=tx_id)
     le = LegalEntity.objects.get(entityname=tx.buyEntityname)
 
     try:
@@ -1083,7 +1114,11 @@ class TxListDetailView_seller(LoginRequiredMixin, generic.UpdateView):
     return TemplateResponse(request, "qpay/seller/txListDetail.html", { "tx": tx, 'page_number': page_number }) 
 
   def post(self, request, *args, **kwargs):
-    tx =QpayTx.objects.get(pk=self.kwargs['tx_id'])
+
+    token_tx_id = self.kwargs.get('tx_id')
+    tx_id = signing.loads(
+      token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+    tx =QpayTx.objects.get(pk=tx_id)
     return TemplateResponse(request, "qpay/seller/txListDetail.html",{ "tx":tx })
 
   def get_success_url(self):
@@ -1150,10 +1185,14 @@ class TxListDetailView_admin(LoginRequiredMixin, generic.UpdateView):
   login_url = '/accounts/login_admin/'
   model = QpayTx
   template_name = "qpay/admin/txListDetail.html"
+  timeout_seconds = getattr(settings, 'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, *args, **kwargs):
 
-    tx = QpayTx.objects.get(pk=self.kwargs['tx_id'])
+    token_tx_id = self.kwargs.get('token_tx_id')
+    tx_id = signing.loads(
+      token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+    tx = QpayTx.objects.get(pk=tx_id)
     le = LegalEntity.objects.get(entityname=tx.buyEntityname)
 
     try:
@@ -1167,7 +1206,12 @@ class TxListDetailView_admin(LoginRequiredMixin, generic.UpdateView):
       { "tx": tx, 'page_number': page_number }) 
 
   def post(self, request, *args, **kwargs):
-    tx =QpayTx.objects.get(pk=self.kwargs['tx_id'])
+
+    token_tx_id = self.kwargs.get('tx_id')
+    tx_id = signing.loads(
+      token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+    tx =QpayTx.objects.get(pk=tx_id)
+
     return TemplateResponse(request, "qpay/admin/txListDetail.html",{ "tx":tx })
 
   def get_success_url(self):
@@ -1252,20 +1296,29 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
 
   def get(self, request, *args, **kwargs):
     
-    try:
-      token = self.kwargs.get('token')  #kwargsはdict型
-      print(f'token={token} def get in class TxInboxDetailView')
-      tx_id = loads(token, max_age=self.timeout_seconds)
-      print(f'tx_id={tx_id} def get in class TxInboxDetailView')
+    token = self.kwargs.get("token")
+    token_tx_id = self.kwargs.get("token_tx_id")
 
-    except BadSignature:
-        return HttpResponseBadRequest("不正なリクエストです。")
-    
-    except SignatureExpired:
-        return HttpResponseBadRequest("時間切れです。")
-    
-    
-    tx = QpayTx.objects.select_related('sellUser').get(pk=self.kwargs['tx_id'])
+    if token:
+      # ケース1: tokenからIDを復元する場合
+      try:
+        tx_id = signing.loads(
+          token, salt=TX_SELECT_SALT, max_age=self.timeout_seconds
+        )
+      except SignatureExpired:
+        return HttpResponseBadRequest("時間切れです")
+      except BadSignature:
+        return HttpResponseBadRequest("不正なリクエストです")
+
+    elif token_tx_id:
+      tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds
+      )
+    else:
+      # ケース2: tokenもtoken_tx_idも渡されなかった場合
+      return HttpResponseBadRequest("不正なリクエストです")
+       
+    tx = QpayTx.objects.select_related('sellUser').get(pk=tx_id)
     buyEntity = LegalEntity.objects.get(pk=tx.buyEntity_id)
     sellEntity = LegalEntity.objects.get(pk=tx.sellEntity_id)
 
@@ -1289,7 +1342,10 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
 
   def post(self, request, *args, **kwargs):
 
-    tx =QpayTx.objects.select_related('buyEntity').get(pk=self.kwargs['tx_id'])
+    token_tx_id = self.kwargs.get('tx_id')
+    tx_id = signing.loads(
+      token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+    tx =QpayTx.objects.select_related('buyEntity').get(pk=tx_id)
 
     # 口座設定がある場合とない場合に分けて処理をする
     ba = None
@@ -1356,7 +1412,7 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
             context1 = {
               'tx': tx,
               'ba': ba,
-              'token': dumps(tx.pk),
+              'token': signing.dumps(tx.id, salt=TX_SELECT_SALT),
               'sellUser': sellUser, }
             utils.sendEmail_common('qpay/admin/mail/adminPayed', '', [sellUser['email']], context1)
     
@@ -1408,7 +1464,7 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
       for sellUser in sellEntityUsers:
         context1 = {
           'tx': tx,
-          'token': dumps(tx.pk),
+          'token': signing.dumps(tx.id, salt=TX_SELECT_SALT),
           'sellUser': sellUser,
           'afterLogin': 'bankAccountSet',}
       utils.sendEmail_common('qpay/admin/mail/bankAccountUnset', '', [sellUser.email], context1)
@@ -1473,7 +1529,7 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
 
         context = {
           'tx': tx,
-          'token': dumps(tx.id),
+          'token': signing.dumps(tx.id, salt=TX_SELECT_SALT),
           'afterLogin': 'qpaySendback',
           'sendbackReason': reason,
           'sendbackMessage': message,}
@@ -1482,7 +1538,7 @@ class TxInboxDetailView_admin(LoginRequiredMixin, generic.UpdateView):
           # 差戻されたことを通知する
         
           context['buyUser'] = eachUser
-          context['token'] = dumps(tx.id)
+          context['token'] = signing.dumps(tx.id, salt=TX_SELECT_SALT)
 
           utils.sendEmail_common(
             'qpay/admin/mail/qpaySendback', '', [eachUser.email], context)
@@ -1559,10 +1615,14 @@ class ClearingListDetailView_admin(LoginRequiredMixin, generic.UpdateView):
   login_url = '/accounts/login_admin/'
   model = QpayTx
   template_name = "qpay/admin/ClearingListDetail.html"
+  timeout_seconds = getattr(settings, 'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, *args, **kwargs):
 
-    clrInfo = ClearingInfo.objects.get(pk=self.kwargs['clrInfo_id'])
+    token_clrInfo_id = self.kwargs.get('token_clrInfo_id')
+    clrInfo_id = signing.loads(
+      token_clrInfo_id, salt=CLRINFO_SELECT_SALT, max_age=self.timeout_seconds)
+    clrInfo = ClearingInfo.objects.get(pk=clrInfo_id)
 
     #le = LegalEntity.objects.get(entityname=tx.buyEntityname)
 
@@ -1578,7 +1638,11 @@ class ClearingListDetailView_admin(LoginRequiredMixin, generic.UpdateView):
 
 
   def post(self, request, *args, **kwargs):
-    tx =QpayTx.objects.get(pk=self.kwargs['tx_id'])
+
+    token_tx_id = self.kwargs.get('tx_id')
+    tx_id = signing.loads(
+      token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+    tx =QpayTx.objects.get(pk=tx_id)
     return TemplateResponse(request,
       "qpay/admin/txListDetail.html",{ "tx":tx, })
       
@@ -1592,6 +1656,7 @@ class ClearingListView_buyer(LoginRequiredMixin, generic.UpdateView):
   model = QpayTx
   #template_name = "qpay/admin/txInboxDetail.html"
   paginate_by = 6 # 6で仮置き
+  timeout_seconds = getattr(settings, 'ACTIVATION_TIMEOUT_SECONDS', 60*60*24)
 
   def get(self, request, *args, **kwargs):
 
@@ -1624,7 +1689,10 @@ class ClearingListView_buyer(LoginRequiredMixin, generic.UpdateView):
 
   def post(self, request, *args, **kwargs):
 
-    tx =QpayTx.objects.get(pk=self.kwargs['tx_id'])
+    token_tx_id = self.kwargs.get('tx_id')
+    tx_id = signing.loads(
+      token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+    tx =QpayTx.objects.get(pk=tx_id)
 
     actionBtn = self.request.POST.get('actionBtn', None) 
     if actionBtn.find('') >= 0:

@@ -64,7 +64,7 @@
               placeholder="キーワード入力 （ex. 0001 or みずほ or ミズホ）">
             <button type="submit" class="btn btn-outline-primary py-0 px-2"
               name="name_Search"
-              value="BankSearch_{{sellUser.id}}_{{sellEntity.id}}">
+              value="BankSearch|{{sellUser.id}}|{{sellEntity.id}}">
               <span>{% bs_icon 'search' color='cornflowerblue' size='1.2em' %}</span>
               <span>検索</span>
             </button>
@@ -121,7 +121,7 @@
               placeholder="キーワード入力 （ex. 001, ぎんざ, ginza, 銀座">
             <button type="submit" class="btn btn-outline-primary py-0 px-2"
               name="name_Search"
-              value="BranchSearch_{{sellUser.id}}_{{sellEntity.id}}">
+              value="BranchSearch|{{sellUser.id}}|{{sellEntity.id}}">
               <span>{% bs_icon 'search' color='cornflowerblue' size='1.2em' %}</span>
               <span>検索</span>
             </button>
@@ -165,7 +165,7 @@
 
             <button type="submit" class="btn btn-primary shadow w-50"
               name="next"
-              value="ToInputAccount_{{sellUser.id}}_{{sellEntity.id}}">口座登録へ進む</button>
+              value="ToInputAccount|{{sellUser.id}}|{{sellEntity.id}}">口座登録へ進む</button>
           </div>
 
         </form>
@@ -294,12 +294,12 @@
           <div class="mt-5 pt-2 d-flex justify-content-center gap-1">
             <button type="submit" class="btn btn-outline-primary w-100 shadow"
               name="next"
-              value="BackToSelect_{{sellUser.id}}_{{sellEntity.id}}">
+              value="BackToSelect|{{sellUser.id}}|{{sellEntity.id}}">
               戻る</button>
 
             <button type="submit" class="btn btn-primary w-100 shadow"
               name="next"
-              value="ToConfirm_{{sellUser.id}}_{{sellEntity.id}}">
+              value="ToConfirm|{{sellUser.id}}|{{sellEntity.id}}">
               　登録内容の確認へ　</button>
           </div>
 
@@ -384,11 +384,11 @@
         <div class="mt-3 d-flex justify-content-center gap-1">
           <button type="submit" class="btn btn-outline-primary w-50 shadow"
             name="next"
-            value="BackToInput_{{sellUser.id}}_{{sellEntity.id}}">
+            value="BackToInput|{{sellUser.id}}|{{sellEntity.id}}">
             戻る</button>
           <button type="submit" class="btn btn-primary w-50 shadow"
             name="next"
-            value="Register_{{sellUser.id}}_{{sellEntity.id}}">登録</button>
+            value="Register|{{sellUser.id}}|{{sellEntity.id}}">登録</button>
         </div>
 
         {% for field in form_bankAccount %}

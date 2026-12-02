@@ -90,15 +90,15 @@ urlpatterns = [
   path('passwordChange_admin/', views.MyPasswordChangeView_admin.as_view(), name='passwordChange_admin'),
   #path('passwordChange2_admin/', views.MyPasswordChange2View_admin.as_view(), name='passwordChange2_admin'),
 
-  path('<int:user_id>/mypage_seller/', views.MyPageView_seller.as_view(), name='mypage_seller'),
+  #path('<int:user_id>/mypage_seller/', views.MyPageView_seller.as_view(), name='mypage_seller'),
   path('mypage_seller/', views.MyPageView_seller.as_view(), name='mypage_seller'),
 
-  path('<int:user_id>/mypage_buyer/', views.MyPageView_buyer.as_view(), name='mypage_buyer'),
+  #path('<int:user_id>/mypage_buyer/', views.MyPageView_buyer.as_view(), name='mypage_buyer'),
   path('mypage_buyer/', views.MyPageView_buyer.as_view(), name='mypage_buyer'),
 
   # 25/04/27 <int:user_id>は要否検討
   # path('<int:user_id>/mypage_admin/', views.MyPageView_admin.as_view(), name='mypage_admin'),
-  path('<int:user_id>/mypage_admin/', views.MyPageView_admin.as_view(), name='mypage_admin'),
+  #path('<int:user_id>/mypage_admin/', views.MyPageView_admin.as_view(), name='mypage_admin'),
   path('mypage_admin/', views.MyPageView_admin.as_view(), name='mypage_admin'),
 
   #path('contactUs_admin/', views.ContactUsView_admin.as_view(), name='contactUs_admin'),  # 26/10/12追加
@@ -118,11 +118,12 @@ urlpatterns = [
   #path('<int:user_id>/<int:entity_id>/settings_buyer/', views.SettingsView_buyer.as_view(), name='settings_buyer'),  # 25/05/15追加
   #path('settings_buyer/', views.SettingsView_seller.as_view(), name='settings_buyer'),  # 25/05/15追加
 
-  path('bankAccountCreate_before/<token>', views.BankAccountCreateView_before.as_view(), name='bankAccountCreate_before'),  # 24/07/14追加
+  #path('bankAccountCreate_before/<str:token>', views.BankAccountCreateView_before.as_view(), name='bankAccountCreate_before'),  # 24/07/14追加
   ## <int:entity_id>だけでよくないか、BankAccountCreateView_beforeでtx_idからentityを抽出している 24/07/21
   path('bankAccountCreate/', views.BankAccountCreateView.as_view(), name='bankAccountCreate'),  # 24/07/14追加
   #path('<int:entity_id>/bankAccountCreate/', views.BankAccountCreateView.as_view(), name='bankAccountCreate'),  # 24/07/14追加
-  path('<int:tx_id>/bankAccountCreate/', views.BankAccountCreateView.as_view(), name='bankAccountCreate'),  # 24/07/14追加
+  path('<str:token>/bankAccountCreate', views.BankAccountCreateView_before.as_view(), name='bankAccountCreate_before'),  # 24/07/14追加
+  path('<str:token_tx_id>/bankAccountCreate/', views.BankAccountCreateView.as_view(), name='bankAccountCreate'),  # 24/07/14追加
 
   path('passwordReset_buyer/', views.MyPasswordResetView_buyer.as_view(), name='passwordReset_buyer'),
   path('passwordResetDone_buyer/', views.MyPasswordResetDoneView_buyer.as_view(), name='passwordResetDone_buyer'),
@@ -139,9 +140,9 @@ urlpatterns = [
   path('profileEdit_buyer/', views.ProfileEditView_buyer.as_view(), name='profileEdit_buyer'),
   path('profileEdit_seller/', views.ProfileEditView_seller.as_view(), name='profileEdit_seller'),
 
-  path('<str:token>/corpInfoUpdatePre_admin', views.CorpInfoUpdatePreView_admin.as_view(), name='corpInfoUpdatePre_admin'),
+  #path('<str:token>/corpInfoUpdatePre_admin', views.CorpInfoUpdatePreView_admin.as_view(), name='corpInfoUpdatePre_admin'),
 
-  path('<int:corpInfo_id>/corpInfoUpdate_admin', views.CorpInfoUpdateView_admin.as_view(), name='corpInfoUpdate_admin'),
+  path('<str:token_corpInfo_id>/corpInfoUpdate_admin', views.CorpInfoUpdateView_admin.as_view(), name='corpInfoUpdate_admin'),
   path('corpInfoUpdate_admin', views.CorpInfoUpdateView_admin.as_view(), name='corpInfoUpdate_admin'),
 
 ]

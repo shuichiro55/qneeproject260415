@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load qpay_filter %}
 
 {% block content %}
 
@@ -237,13 +238,13 @@
 
             <form method="POST"
               class="js-submit-form p-0 m-1"
-              action="{% url 'qpay:txInboxDetail' tx.id %}"
+              action="{% url 'qpay:txInboxDetail' tx.id|to_token_tx %}"
               style="background-color: transparent !important;
                 border-color:transparent !important;"
               id="">
   
               {% csrf_token %}
-              {{ tx.id.as_hide }}
+              {{ tx.id.as_hide|to_token_tx }}
 
               <button type="submit" class="btn btn-outline-primary px-2 py-0"
                 style="vertical-align:middle; font-size:0.9rem"
@@ -302,7 +303,7 @@
                 id="">
 
                 {% csrf_token %}
-                {{ tx.id.as_hide }}
+                {{ tx.id.as_hide|to_token_tx }}
                 <button type="submit" class="btn btn-outline-primary w-100 p-1">
                   戻る
                 </button>
@@ -314,12 +315,12 @@
             
               <form method="POST"
                 class="js-submit-form p-0 m-1"
-                action="{% url 'qpay:txInboxDetail' tx.id %}"
+                action="{% url 'qpay:txInboxDetail' tx.id|to_token_tx %}"
                 style="background-color: transparent !important; border-color:transparent !important;"
                 id="">
   
                 {% csrf_token %}
-                {{ tx.id.as_hide }}
+                {{ tx.id.as_hide|to_token_tx }}
 
                 <div class="d-flex">
                   <button type="submit" class="btn btn-primary p-1"
@@ -372,7 +373,7 @@
         <div class="col-md-9 col-lg-8 col-xl-6">
 
           <form method="POST"
-            action="{% url 'qpay:txInboxDetail' tx.pk %}"
+            action="{% url 'qpay:txInboxDetail' tx.id|to_token_tx %}"
             class="js-submit-form form-group bg-light border border-top shadow-sm rounded-2 p-3 mb-0"
             id="">
             {% csrf_token %}

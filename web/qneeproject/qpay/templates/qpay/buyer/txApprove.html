@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load qpay_filter %}
 
 {% block content %}
 {% csrf_token %}
@@ -121,7 +122,7 @@
                             <td class="p-1" rowspan="3"
                               style="width:75px; vertical-align:middle; text-align:center">
                           {% endif %}
-                            <a href="{% url 'qpay:txApproveDetail_buyer' item.pk|to_token %}"
+                            <a href="{% url 'qpay:txApproveDetail_buyer' item.id|to_token_tx %}"
                               class="btn btn-outline-primary w-100 px-2">移る</a>
                           </td>
                         </tr>
@@ -274,7 +275,7 @@
 
                               <td  {% if item.sendbackInfo_admin is None %} rowspan="2" {% else %} rowspan="3" {% endif %}
                                 class="p-1" style="width:75px; vertical-align:middle; text-align:center">
-                                <a href="{% url 'qpay:txApproveDetail_buyer' item.pk|to_token %}"
+                                <a href="{% url 'qpay:txApproveDetail_buyer' item.id|to_token_tx %}"
                                   class="btn btn-outline-primary w-100 px-2">移る</a>
                               </td>
                             </tr>

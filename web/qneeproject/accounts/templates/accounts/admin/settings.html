@@ -4,123 +4,195 @@
 
 {% block content %}
 
-<div class="authentication-bg align-items-start">
+<style>
+  /* PC・スマホ共通のすっきりしたリストカードUI（購入者画面と共通） */
+  .settings-item {
+    display: flex;
+    align-items: center;
+    background-color: #ffffff;
+    border: 1px solid #e9ecef;
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    text-decoration: none;
+    color: #212529;
+    transition: all 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .settings-item:hover {
+    border-color: cornflowerblue;
+    background-color: #f8fbff;
+    transform: translateY(-2px);
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.06) !important;
+    color: cornflowerblue;
+  }
+  /* スマホでのタップ時の沈み込みフィードバック */
+  .settings-item:active {
+    transform: scale(0.985);
+    background-color: #f0f6ff;
+  }
+  .settings-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background-color: rgba(100, 149, 237, 0.12);
+    color: cornflowerblue;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  .settings-item:hover .settings-icon {
+    background-color: cornflowerblue;
+    color: #ffffff;
+  }
 
+  /* 右端の矢印アニメーション */
+  .settings-arrow {
+    transition: transform 0.2s ease;
+  }
+  .settings-item:hover .settings-arrow {
+    transform: translateX(4px);
+  }
+
+  /* PC表示時のみ外枠パネルを適用（スマホは画面幅を広く使う） */
+  @media (min-width: 768px) {
+    .settings-panel {
+      background-color: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 1rem;
+      padding: 2.5rem;
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    }
+  }
+</style>
+
+<div class="authentication-bg align-items-start py-3">
   <div class="container">
 
+    <!-- メッセージ表示 -->
     {% if messages %}
-      <div class="mt-2 mx-2 messages row justify-content-center">
+    <div class="messages row justify-content-center mb-3">
+      <div class="col-12 col-lg-9">
         {% for message in messages %}
-          <div class="py-1 mb-0 alert alert-{{ message.tags }} rounded-1" role="alert">
-            <span>{{ message }}</span>
-          </div>
+        <div class="py-2 px-3 mb-2 alert alert-{{ message.tags }} rounded-2 shadow-sm" role="alert">
+          <span>{{ message }}</span>
+        </div>
         {% endfor %}
       </div>
+    </div>
     {% endif %}
 
-    <nav class="mt-2 bg-light rounded-3 border-top shadow-sm"
-      aria-label="breadcrumb" role="navigation">
-      <ol class="breadcrumb px-2" style="font-size: 0.85rem !important">
-        <li class="breadcrumb-item"><a href="{% url 'accounts:mypage_admin' %}">
-          {% bs_icon 'house' color='cornflowerblue' size='1.2em' %}
-          マイページトップ</a></li>
-        <li class="breadcrumb-item" aria-current="page">
-          {% bs_icon 'gear' color='text-secondary' size='1.2em' %}
-          設定メニュー</li>
+    <!-- パンくずリスト -->
+    <nav class="bg-white rounded-3 border shadow-sm px-3 py-2" aria-label="breadcrumb">
+      <ol class="breadcrumb mb-0" style="font-size: 0.85rem;">
+        <li class="breadcrumb-item">
+          <a href="{% url 'accounts:mypage_admin' %}" class="text-decoration-none d-inline-flex align-items-center gap-1">
+            <i class="bi bi-house-fill" style="color: cornflowerblue;"></i>
+            <span>マイページトップ</span>
+          </a>
+        </li>
+        <li class="breadcrumb-item active text-secondary d-inline-flex align-items-center gap-1" aria-current="page">
+          <i class="bi bi-gear"></i>
+          <span>設定メニュー</span>
+        </li>
       </ol>
     </nav>
 
-    <div class="d-flex justify-content-center mt-5 mb-3">
-      <h5 class="text-secondary"><b>設定メニュー</b></h5>
-      <span class="ms-2">{% bs_icon 'gear-fill' color='deeppink' size='2.0em' %}</span>
-    </div>
-
-    <div class="row justify-content-center mt-3">
-      <div class="col-lg-9 p-5 mx-3 bg-light border border-top rounded shadow">
-
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3" >
-
-          <form method="GET" action="{% url 'accounts:buyUserAdd_admin' %}">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow">
-
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-person-add" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              　パートナー参加
-
-              {% if cnt_toBeApproved_add >= 1 %}
-                　
-                <span class="badge bg-danger text-light rounded-1">
-                  {{ cnt_toBeApproved_add }}
-                </span>
-                <span class="visually-hidden">未承認データ</span>
-              {% endif %}
-
-            </button>
-          </form> <!-- end col -->
-
-
-          <form method="GET" action="{% url 'accounts:corpInfoUpdate_admin' %}">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow">
-
-              <span class="MenuBtn2IconCircle">
-                <div class="mt-1">
-                  <i class="bi bi-building-check" style="font-size:2.0em; color:cornflowerblue"></i>
-                </div>
-              </span>
-              　パートナー情報更新
-
-              {% if cnt_toBeApproved_info >= 1 %}
-                　
-                <span class="badge bg-danger text-light rounded-1">
-                  {{ cnt_toBeApproved_info }}
-                </span>
-                <span class="visually-hidden">未承認データ</span>
-              {% endif %}
-
-            </button>
-          </form> <!-- end col -->
-
-
-          <form method="GET" action="{% url 'accounts:passwordChange_admin' %}">
-            {% csrf_token %}
-
-            <button type="submit"
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow">
-            
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-key" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              　パスワード変更
-            </button>
-          </form>
-
-          <form method="GET" action="{% url 'accounts:permissionSets_admin' %}">
-            {% csrf_token %}
-            
-            <button type="submit"
-              class="MenuBtn2 color-9 w-100 rounded-1 shadow">
-
-              <span class="MenuBtn2IconCircle">
-                <i class="bi bi-people" style="font-size:2.2em; color:cornflowerblue"></i>
-              </span>
-              　ユーザー権限設定
-
-            </button>
-
-          </form> <!-- end col -->
-    
-        </div> <!-- end row row-cols-->
-
+    <!-- ページタイトル -->
+    <div class="text-center mt-4 mt-md-5 mb-4">
+      <div class="d-inline-flex align-items-center justify-content-center gap-2">
+        <i class="bi bi-gear-fill" style="color: deeppink; font-size: 1.6rem;"></i>
+        <h4 class="text-dark mb-0 fw-bold">設定メニュー</h4>
       </div>
+      <p class="text-muted small mt-1 mb-0">パートナー承認や管理者アカウント・権限の設定を行います</p>
     </div>
-  </div> <!-- end container-->
+
+    <!-- メニューリスト（スマホ1列 / PC2列・全4項目なので2×2で綺麗に整列します） -->
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-9">
+        <div class="settings-panel">
+          <div class="row row-cols-1 row-cols-md-2 g-3">
+
+            <!-- パートナー参加 -->
+            <div class="col">
+              <a href="{% url 'accounts:buyUserAdd_admin' %}" class="settings-item h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-person-add"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="fw-bold">パートナー参加</span>
+                    {% if cnt_toBeApproved_add >= 1 %}
+                    <span class="badge bg-danger rounded-pill">
+                      {{ cnt_toBeApproved_add }}件
+                      <span class="visually-hidden">未承認データ</span>
+                    </span>
+                    {% endif %}
+                  </div>
+                  <div class="text-muted small text-truncate mt-1">新規パートナーの参加申請と承認</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
+
+            <!-- パートナー情報更新 -->
+            <div class="col">
+              <a href="{% url 'accounts:corpInfoUpdate_admin' %}" class="settings-item h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-building-check"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="fw-bold">パートナー情報更新</span>
+                    {% if cnt_toBeApproved_info >= 1 %}
+                    <span class="badge bg-danger rounded-pill">
+                      {{ cnt_toBeApproved_info }}件
+                      <span class="visually-hidden">未承認データ</span>
+                    </span>
+                    {% endif %}
+                  </div>
+                  <div class="text-muted small text-truncate mt-1">パートナー企業情報の変更承認と確認</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
+
+            <!-- パスワード変更 -->
+            <div class="col">
+              <a href="{% url 'accounts:passwordChange_admin' %}" class="settings-item h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-key"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="fw-bold">パスワード変更</div>
+                  <div class="text-muted small text-truncate mt-1">ログインパスワードの再設定</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
+
+            <!-- ユーザー権限設定 -->
+            <div class="col">
+              <a href="{% url 'accounts:permissionSets_admin' %}" class="settings-item h-100 shadow-sm">
+                <div class="settings-icon me-3">
+                  <i class="bi bi-people"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                  <div class="fw-bold">ユーザー権限設定</div>
+                  <div class="text-muted small text-truncate mt-1">管理者メンバーの操作権限を管理</div>
+                </div>
+                <i class="bi bi-chevron-right text-muted ms-2 settings-arrow"></i>
+              </a>
+            </div>
+
+          </div> <!-- end row -->
+        </div> <!-- end settings-panel -->
+      </div>
+    </div> <!-- end row -->
+
+  </div> <!-- end container -->
 </div>
 
 

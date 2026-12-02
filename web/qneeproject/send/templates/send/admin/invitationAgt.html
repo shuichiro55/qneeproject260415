@@ -3,6 +3,7 @@
 {% load humanize %}
 {% load form_tags %}
 {% load bootstrap_icons %}
+{% load send_filter %}
 
 {% block title %}各種案内{% endblock %}
 
@@ -73,7 +74,7 @@
                 <button
                   class="btn btn-primary shadow"
                   name="next"
-                  value="ToStopTask_{{buyUser.id}}_{{buyEntity.id}}">
+                  value="ToStopTask_{{buyUser.id|to_token_user}}_{{buyEntity.id|to_token_entity}}">
                   停止
                 </button>
                 </div>

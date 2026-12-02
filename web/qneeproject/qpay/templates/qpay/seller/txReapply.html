@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load qpay_filter %}
 
 {% block content %}
 <style>
@@ -104,7 +105,7 @@
 
               {% for form in formset %}
 
-                {{ form.id.as_hidden }}
+                {{ form.id.as_hidden|to_token_form }}
                 {{ form.sellUser_personname.as_hidden }}
 
                 <div class="bg-light border border-top shadow rounded-1 mb-4 mx-0 p-3">
@@ -304,14 +305,14 @@
                     <button type='submit' class='btn btn-primary px-1'
                       style='width:33%;'
                       name="actionBtn"
-                      value='ToDropApply_{{form.instance.id}}_{{forloop.counter0}}'>
+                      value='ToDropApply|{{form.instance.id|to_token_form}}|{{forloop.counter0}}'>
                       申請取下げ
                     </button>
 
                     <button type='submit' class='btn btn-primary px-1'
                       style='width:33%;'
                       name='actionBtn'
-                      value='ToConfirm_{{form.instance.id}}_{{forloop.counter0}}'>
+                      value='ToConfirm|{{form.instance.id|to_token_form}}|{{forloop.counter0}}'>
                       再申請へ
                     </button>
                   </div>
@@ -346,7 +347,7 @@
             {% csrf_token %}
 
             <!-- データを保持するための隠しフィールド -->
-            <input type="hidden" name="tx_id" value="{{ tx.id }}">
+            <input type="hidden" name="tx_id" value="{{ tx.id|to_token_tx }}">
             {{ form.evidence.as_hidden }}
 
             <table class="table table-sm bg-light table-bordered border-primary-subtle table-responsive">
@@ -431,11 +432,11 @@
             <div class="d-flex justify-content-center">
               <button type="submit" class="btn btn-outline-primary w-50"
                 name="actionBtn"
-                value="BackToInput_{{tx.id}}">
+                value="BackToInput|{{tx.id|to_token_tx}}">
                 戻る</button>
               <button type="submit" class="btn btn-primary w-50 ms-1"
                 name="actionBtn"
-                value='ToReapplyQpay_{{tx.id}}'>
+                value='ToReapplyQpay|{{tx.id|to_token_tx}}'>
                 再申請する</button>
             </div>
 

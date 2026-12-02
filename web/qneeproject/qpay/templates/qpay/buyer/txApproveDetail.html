@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load qpay_filter %}
 
 {% block content %}
 
@@ -227,7 +228,7 @@
 
             <div class="col-9 mx-0 px-0">
               <form method="POST"
-                action="{% url 'qpay:txApproveDetail_buyer' tx.pk %}"
+                action="{% url 'qpay:txApproveDetail_buyer' tx.id|to_token_tx %}"
                 class="js-submit-form p-0 m-0"
                 id=""
                 style="background-color: transparent !important;
@@ -284,7 +285,7 @@
         <div class="col-md-10 col-lg-8 col-xl-6">
 
           <form method="POST"
-            action="{% url 'qpay:txApproveDetail_buyer' tx.pk %}"
+            action="{% url 'qpay:txApproveDetail_buyer' tx.id|to_token_tx %}"
             class="form-group bg-light border border-top shadow-sm rounded-2 p-3 mb-0 "
             id="id_PostForm">
             {% csrf_token %}
@@ -346,7 +347,7 @@
                   <button type="submit"
                     class="btn btn-primary w-50 shadow-sm"
                     name="actionBtn"
-                    value="ToSendbackQpay2_{{tx.id}}">
+                    value="ToSendbackQpay2|{{tx.id|to_token_tx}}">
                     差戻を実行</button>
 
                 </div>

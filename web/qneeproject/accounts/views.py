@@ -33,7 +33,8 @@ from .form import \
 
 from django.contrib.sites.shortcuts import get_current_site
 from django.template.loader import render_to_string
-from django.core.signing import dumps, loads, BadSignature, SignatureExpired
+from django.core import signing
+from django.core.signing import BadSignature, SignatureExpired
 from django.http import HttpResponseBadRequest, HttpResponseRedirect, HttpResponseNotAllowed
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -59,6 +60,8 @@ from django.core.paginator import Paginator
 from django.core.exceptions import ObjectDoesNotExist
 
 from django.urls import resolve # ページを離れたときセッションデータを削除するとき使う
+from .templatetags.accounts_filter import \
+  USER_SELECT_SALT, ENTITY_SELECT_SALT, TX_SELECT_SALT, CORPINFO_SELECT_SALT
 
 
 # 以下は2025/02/14時点で参照されていない
@@ -387,21 +390,21 @@ class MyLoginView_admin(LoginView):
         return reverse_lazy(
           'accounts:buyUserAdd_admin',
           kwargs={'token':self.request.POST['token']})
-        """「token」にはdumps(user.pk)の値を確報 """
+        """「token」にはdumps(user.id)の値を確報 """
 
       if self.request.POST['afterLogin'] == 'corpInfoApply':
 
         return reverse_lazy(
           'accounts:corpInfoUpdate_admin',
           kwargs={'token':self.request.POST['token']})
-        """「token」にはdumps(user.pk)の値を確報 """
+        """「token」にはdumps(user.id)の値を確報 """
 
       if self.request.POST['afterLogin'] == 'txInbox':
 
         return reverse_lazy(
           'qpay:txInbox',
           kwargs={'token':self.request.POST['token']})
-        #「token」にはdumps(tx.pk)の値を格納
+        #「token」にはdumps(tx.id)の値を格納
 
     else:
 
@@ -625,7 +628,8 @@ class UserCreateView_buyer(generic.CreateView):
       user.type2 = 2  # 個人：1、法人：2 25/04/27追加
       user.save()
 
-      context1 = { 'token': dumps(user.pk), 'user': user} # 申請者のuser.pkを維持する
+      context1 = {
+        'token': signing.dumps(user.id, salt=USER_SELECT_SALT), 'user': user} # 申請者のuser.idを維持する
 
       # --- 20261104修正: メール送信の例外処理を追加 --- 
       try:
@@ -697,7 +701,8 @@ class UserCreateView_seller(generic.CreateView):
       user.type1 = 2  # パートナー：1、ゲスト：2、Qnee：3で登録 25/04/27
       user.save()
 
-      context1 = {'token': dumps(user.pk), 'user': user} # 申請者のuser.pkを維持する
+      context1 = {
+        'token': signing.dumps(user.id, salt=USER_SELECT_SALT), 'user': user} # 申請者のuser.idを維持する
 
       # --- 20261104修正: メール送信の例外処理を追加 --- 
       try:
@@ -778,7 +783,8 @@ class UserCreateView_admin(generic.CreateView):
       user.entity = entity
       user.save()
 
-      context1 = { 'token': dumps(user.pk), 'user': user} # 申請者のuser.pkを維持する
+      context1 = {
+        'token': signing.dumps(user.id, salt=USER_SELECT_SALT), 'user': user} # 申請者のuser.idを維持する
 
       # --- 20261104修正: メール送信の例外処理を追加 --- 
       try:
@@ -848,9 +854,10 @@ class EntityCreateView_buyer(generic.CreateView):
     try:
       # メール内のURLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）
       token = self.kwargs.get('token', None)
-      user_pk = loads(token, max_age=self.timeout_seconds)
-      print(f'token = {token}, user_pk = {user_pk} in def get of EntitySetView_buyer')
-      user = UserModel.objects.get(pk=user_pk)
+      user_id = signing.loads(
+        token, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      print(f'token = {token}, user_id = {user_id} in def get of EntitySetView_buyer')
+      user = UserModel.objects.get(pk=user_id)
 
     except UserModel.DoesNotExist:
       message = "ユーザー情報がございません。ユーザー登録をお願いいたします。"
@@ -914,7 +921,10 @@ class EntityCreateView_buyer(generic.CreateView):
       context = {}
       if next1.find('ToCreateEntity') >= 0:
 
-        user = UserModel.objects.get(pk=next1.split('_')[1]) 
+        token_user_id = next1.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id)
 
         context = {
           'flag_step': 1,
@@ -928,7 +938,11 @@ class EntityCreateView_buyer(generic.CreateView):
       """ 入力内容を確認する画面 """
       if next1.find('ToConfirm') >= 0:
 
-        user = UserModel.objects.get(pk=next1.split('_')[1]) 
+        token_user_id = next1.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id)
+
         form = self.form_class(request.POST)
         # 260103 nextCaseを追加（①パートナー追加と②ユーザー追加に分ける）
         # 260301 ユーザー追加の場合はEntitySetform_buyerを利用（nextCaseをなくした）
@@ -975,7 +989,11 @@ class EntityCreateView_buyer(generic.CreateView):
       # データ確認画面から入力画面に戻る時の処理 2025/02/14
       if next1.find('BackToInput') >= 0:
 
-        user = UserModel.objects.get(pk=next1.split('_')[1]) 
+        token_user_id = next1.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id) 
+
         form = self.form_class(request.POST)
 
         context = {
@@ -988,8 +1006,10 @@ class EntityCreateView_buyer(generic.CreateView):
 
       if next1.find('ToSave') >= 0: # 確認した内容をデータベースに登録
 
-        # 250802 フォームをモデルフォームから通常フォームに変更したことに伴い変更
-        user = UserModel.objects.get(pk=next1.split('_')[1]) 
+        token_user_id = next1.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)        
+        user = UserModel.objects.get(pk=user_id) 
 
         entity = LegalEntity.objects.create()
         entity.entityname = self.request.POST['entityname']
@@ -1068,7 +1088,11 @@ class EntityCreateView_buyer(generic.CreateView):
 
       if next2.find('ToConfirm') >= 0:  # 登録済みパートナーにユーザー追加
 
-        user = UserModel.objects.get(pk=next2.split('_')[1]) 
+        token_user_id = next2.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds) 
+        user = UserModel.objects.get(pk=user_id)
+
         form = EntitySetForm_buyer(request.POST)
 
         # ★★ 250914 バリデーション（エンティティが選ばれているかを含む）を対応
@@ -1123,8 +1147,15 @@ class EntityCreateView_buyer(generic.CreateView):
 
         form = EntitySetForm_buyer(request.POST)  # form_class=EntityCreateForm_buyer
 
-        user = UserModel.objects.get(pk=next2.split('_')[1]) 
-        entity = LegalEntity.objects.get(pk=next2.split('_')[2])
+        token_user_id = next2.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id)
+
+        token_sellEntity_id = next2.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        entity = LegalEntity.objects.get(pk=sellEntity_id)
 
         dict_buyEntityname = self.request.session.get('dict_buyEntityname')
 
@@ -1146,8 +1177,15 @@ class EntityCreateView_buyer(generic.CreateView):
 
         form = EntitySetForm_buyer(request.POST)  # form_class=EntityCreateForm_buyer
 
-        user = UserModel.objects.get(pk=next2.split('_')[1]) 
-        entity = LegalEntity.objects.get(pk=next2.split('_')[2])
+        token_user_id = next2.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id)
+
+        token_sellEntity_id = next2.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        entity = LegalEntity.objects.get(pk=sellEntity_id)
 
         #temporal_buyEntityname = self.request.POST.get('temporal_buyEntityname', "")
         #entity = LegalEntity.objects.get(entityname=temporal_buyEntityname)
@@ -1200,8 +1238,16 @@ class AgreementConfirmView_buyer(LoginRequiredMixin, generic.CreateView):
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
   
     try:
-      user = UserModel.objects.get(pk=self.kwargs['user_id'])
-      entity = LegalEntity.objects.get(pk=self.kwargs['entity_id'])
+
+      token_user_id = self.kwargs.get('token_user_id')
+      user_id = signing.loads(
+        token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      user = UserModel.objects.get(pk=user_id)
+
+      token_entity_id = self.kwargs.get('token_entity_id')
+      entity_id = signing.loads(
+        token_entity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+      entity = LegalEntity.objects.get(pk=entity_id)
 
     except UserModel.DoesNotExist:
       messages.add_message(self.request,
@@ -1236,8 +1282,16 @@ class AgreementConfirmView_buyer(LoginRequiredMixin, generic.CreateView):
 
     if buttonValue.find('ToAgree') >= 0:
 
-      applyUser = UserModel.objects.get(pk=buttonValue.split('_')[1]) 
-      buyEntity = LegalEntity.objects.get(pk=buttonValue.split('_')[2])
+      token_applyUser_id = buttonValue.split('|')[1]
+      applyUser_id = signing.loads(
+        token_applyUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      applyUser = UserModel.objects.get(pk=applyUser_id)
+
+      token_buyEntity_id = buttonValue.split('|')[2]
+      buyEntity_id = signing.loads(
+        token_buyEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+      buyEntity = LegalEntity.objects.get(pk=buyEntity_id)
+      
       print(f'applyUser.email={applyUser.email}')
       print(f'applyUser.personname={applyUser.personname}')
       print(f'applyUser.tel_user={applyUser.tel_user}')
@@ -1287,7 +1341,7 @@ class AgreementConfirmView_buyer(LoginRequiredMixin, generic.CreateView):
             context1 = {
               'afterLogin': 'userAddApply',
               'approver': approver,
-              'token': dumps(applyUser.pk), } # 申請者のuser.pkを維持する
+              'token': signing.dumps(applyUser.id, salt=USER_SELECT_SALT), } # 申請者のuser.idを維持する
             utils.sendEmail_common('accounts/buyer/mail/userAddApplyToAdmin', '', [approver.email], context1)
 
           #messages.add_message(request, messages.SUCCESS,
@@ -1308,7 +1362,7 @@ class AgreementConfirmView_buyer(LoginRequiredMixin, generic.CreateView):
             context1 = {
               'afterLogin': 'userAddApply',
               'approver': approver,
-              'token': dumps(applyUser.pk), } # 申請者のuser.pkを維持する
+              'token': signing.dumps(applyUser.id, salt=USER_SELECT_SALT), } # 申請者のuser.idを維持する
             utils.sendEmail_common('accounts/buyer/mail/userAddApply', '', [approver.email], context1)
  
             print(f'pass1 approver.email={approver.email}（EntityCreateView_buyer, post, checkbox==agree)')
@@ -1333,10 +1387,17 @@ class AgreementConfirmView_buyer(LoginRequiredMixin, generic.CreateView):
 
       messages.error(request, "手続きを終了しました。またの機会によろしくお願いいたします。", extra_tags='no check')
 
-      if UserModel.objects.filter(pk=buttonValue.split('_')[1]).exists():
-        UserModel.objects.get(pk=buttonValue.split('_')[1]).delete()
-      if LegalEntity.objects.filter(pk=buttonValue.split('_')[2]).exists():
-        LegalEntity.objects.get(pk=buttonValue.split('_')[2]).delete()
+      token_user_id = buttonValue.split('|')[1]
+      user_id = signing.loads(
+        token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      if UserModel.objects.filter(pk=user_id).exists():
+        UserModel.objects.get(pk=user_id).delete()
+
+      token_entity_id = buttonValue.split('|')[2]
+      entity_id = signing.loads(
+        token_entity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+      if LegalEntity.objects.filter(pk=entity_id).exists():
+        LegalEntity.objects.get(pk=entity_id).delete()
 
       return TemplateResponse(request,'accounts/buyer/login.html', {'form':MyLoginForm}) 
 
@@ -1374,9 +1435,10 @@ class EntityCreateView_seller(generic.CreateView):
     try:
       # メール内のURLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）
       token = self.kwargs.get('token', None)
-      user_pk = loads(token, max_age=self.timeout_seconds)
-      user = UserModel.objects.get(pk=user_pk)
-      print(f'token = {token}, user_pk = {user_pk} in def get of EntityCreateView_seller')
+      user_id = signing.loads(
+        token, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      user = UserModel.objects.get(pk=user_id)
+      print(f'token = {token}, user_id = {user_id} in def get of EntityCreateView_seller')
 
     except UserModel.DoesNotExist:
       
@@ -1454,7 +1516,11 @@ class EntityCreateView_seller(generic.CreateView):
 
     if next1_indiv != None:
 
-      user = UserModel.objects.get(pk=next1_indiv.split('_')[1]) 
+      token_user_id = next1_indiv.split('|')[1]
+      user_id = signing.loads(
+        token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      user = UserModel.objects.get(pk=user_id)
+
       form = EntityCreateForm1_seller(request.POST)
       
       if next1_indiv.find('ToConfirm') >= 0:
@@ -1572,7 +1638,10 @@ class EntityCreateView_seller(generic.CreateView):
 
     if next1_corp != None:
 
-      user = UserModel.objects.get(pk=next1_corp.split('_')[1]) 
+      token_user_id = next1_corp.split('|')[1]
+      user_id = signing.loads(
+        token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      user = UserModel.objects.get(pk=user_id) 
       
       # ★★ 250930 これは新規ゲスト作成のときにいる？
       #form = self.form_class(request.POST)
@@ -1710,7 +1779,10 @@ class EntityCreateView_seller(generic.CreateView):
       # データ確認画面から入力画面に戻る時の処理 2025/02/14
       if next1_corp.find('BackToInput') >= 0:
 
-        user = UserModel.objects.get(pk=next1_corp.split('_')[1])
+        token_user_id = next1_corp.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id)
 
         context = {
           'flag_step': 1,
@@ -1735,7 +1807,11 @@ class EntityCreateView_seller(generic.CreateView):
       if next2_corp.find('ToConfirm') >= 0:  # 登録済みパートナーにユーザー追加
 
         form = EntitySetForm_seller(request.POST) # form_class=EntityCreateForm_seller
-        user = UserModel.objects.get(pk=next2_corp.split('_')[1])
+
+        token_user_id = next2_corp.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id)
 
         # ★★ 250914 バリデーション（エンティティが選ばれているかを含む）を対応
         if form.is_valid():
@@ -1797,8 +1873,15 @@ class EntityCreateView_seller(generic.CreateView):
 
         form = EntitySetForm_seller(request.POST)  # form_class=EntityCreateForm_seller
 
-        user = UserModel.objects.get(pk=next2_corp.split('_')[1]) 
-        entity = LegalEntity.objects.get(pk=next2_corp.split('_')[2])
+        token_user_id = next2_corp.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id) 
+
+        token_entity_id = next2_corp.split('|')[2]
+        entity_id = signing.loads(
+          token_entity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        entity = LegalEntity.objects.get(pk=entity_id)
         dict_sellEntityname = self.request.session.get('dict_sellEntityname')
 
         context = {
@@ -1820,8 +1903,15 @@ class EntityCreateView_seller(generic.CreateView):
 
         form = EntitySetForm_seller(request.POST)  # form_class=EntityCreateForm_buyer
 
-        user = UserModel.objects.get(pk=next2_corp.split('_')[1]) 
-        entity = LegalEntity.objects.get(pk=next2_corp.split('_')[2])
+        token_user_id = next2_corp.split('|')[1]
+        user_id = signing.loads(
+          token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        user = UserModel.objects.get(pk=user_id)
+
+        token_entity_id = next2_corp.split('|')[2]
+        entity_id = signing.loads(
+          token_entity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        entity = LegalEntity.objects.get(pk=entity_id)
 
         #user.personname = self.request.POST.get('personname', None)
         user.entity = entity
@@ -1873,8 +1963,16 @@ class AgreementConfirmView_seller(LoginRequiredMixin, generic.UpdateView):
   def get(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
   
     try:
-      user = UserModel.objects.get(pk=self.kwargs['user_id'])
-      entity = LegalEntity.objects.get(pk=self.kwargs['entity_id'])
+      
+      token_user_id = self.kwargs.get('token_user_id')
+      user_id = signing.loads(
+        token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      user = UserModel.objects.get(pk=user_id)
+
+      token_entity_id = self.kwargs.get('token_entity_id')
+      entity_id = signing.loads(
+        token_entity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+      entity = LegalEntity.objects.get(pk=entity_id)
 
     except UserModel.DoesNotExist:
       message = "申し訳ありませんが、ユーザー情報が確認できません。"
@@ -1907,8 +2005,16 @@ class AgreementConfirmView_seller(LoginRequiredMixin, generic.UpdateView):
     if buttonValue.find('ToAgree') >= 0:
 
       print(f'buttonValue={buttonValue}')
-      applyUser = UserModel.objects.get(pk=buttonValue.split('_')[1]) 
-      sellEntity = LegalEntity.objects.get(pk=buttonValue.split('_')[2])
+
+      token_applyUser_id = buttonValue.split('|')[1]
+      applyUser_id = signing.loads(
+        token_applyUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      applyUser = UserModel.objects.get(pk=applyUser_id)
+
+      token_entity_id = buttonValue.split('|')[2]
+      entity_id = signing.loads(
+        token_entity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+      sellEntity = LegalEntity.objects.get(pk=entity_id)
 
       if checkValue == 'ToAgree':  # 規約同意にチェックされた場合
 
@@ -1989,7 +2095,7 @@ class AgreementConfirmView_seller(LoginRequiredMixin, generic.UpdateView):
               context1 = {
                 'afterLogin': 'userAddApply',
                 'approver': approver,
-                'token': dumps(applyUser.pk),
+                'token': signing.dumps(applyUser.id, salt=USER_SELECT_SALT),
               }
               utils.sendEmail_common(
                 'accounts/seller/mail/userAddApply', '',  [approver.email], context1)
@@ -2019,10 +2125,17 @@ class AgreementConfirmView_seller(LoginRequiredMixin, generic.UpdateView):
 
       messages.error(request, "手続きを終了しました。またの機会によろしくお願いいたします。", extra_tags='no check')
 
-      if UserModel.objects.filter(pk=buttonValue.split('_')[1]).exists():
-        UserModel.objects.get(pk=buttonValue.split('_')[1]).delete()
-      if LegalEntity.objects.filter(pk=buttonValue.split('_')[2]).exists():
-        LegalEntity.objects.get(pk=buttonValue.split('_')[2]).delete()
+      token_user_id = buttonValue.split('|')[1]
+      user_id = signing.loads(
+        token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      if UserModel.objects.filter(pk=user_id).exists():
+        UserModel.objects.get(pk=user_id).delete()
+
+      token_entity_id = buttonValue.split('|')[2]
+      entity_id = signing.loads(
+        token_entity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+      if LegalEntity.objects.filter(pk=entity_id).exists():
+        LegalEntity.objects.get(pk=entity_id).delete()
 
       return TemplateResponse(request,'accounts/seller/login.html', {'form':MyLoginForm}) 
 
@@ -2071,7 +2184,9 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
 
     try:
       token_applyUserID = self.kwargs.get('token')
-      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
+      applyUser_id = signing.loads(
+        token_applyUserID, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      
       self.request.session['applyUser_id'] = applyUser_id
 
     except BadSignature:
@@ -2131,7 +2246,10 @@ class UserAddView_buyer(LoginRequiredMixin, generic.TemplateView):
     """ 参加承認画面の「権限編集」が押されたとき """
     if next.find('ToEditPermission') >=0:
 
-      editedUser = UserModel.objects.get(pk=next.split('_')[1])
+      token_editedUser_id = next.split('|')[1]
+      editedUser_id = signing.loads(
+        token_editedUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      editedUser = UserModel.objects.get(pk=editedUser_id)
 
       context = {
         'flag_scene': 'whenJoining',
@@ -2377,7 +2495,8 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
 
     try:
       token_applyUserID = self.kwargs.get('token')
-      applyUser_id = loads(token_applyUserID, max_age=self.timeout_seconds)
+      applyUser_id = signing.loads(
+        token_applyUserID, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
       self.request.session['applyUser_id'] = applyUser_id
 
     except BadSignature:
@@ -2433,7 +2552,10 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
 
     if next.find('ToEditPermission') >=0: # リストで選択されたユーザーの設定を表示する
 
-      editedUser = UserModel.objects.get(pk=next.split('_')[1])
+      token_editedUser_id = next.split('|')[1]
+      editedUser_id = signing.loads(
+        token_editedUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      editedUser = UserModel.objects.get(pk=editedUser_id)
 
       context = {
         'flag_scene': 'whenJoining',
@@ -2445,7 +2567,11 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
     if next.find('ToApproveUser') >= 0:
 
       loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.get(pk=next.split('_')[1])
+
+      token_applyUser_id = next.split('|')[1]
+      applyUser_id = signing.loads(
+        token_applyUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      applyUser = UserModel.objects.get(pk=applyUser_id)
 
       #sellEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
 
@@ -2562,7 +2688,11 @@ class UserAddView_seller(LoginRequiredMixin, generic.CreateView):
     if next.find('ToRefuseUser') >= 0:
 
       loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.get(pk=next.split('_')[1])
+
+      applyUser_id = next.split('|')[1]
+      applyUser_id = signing.loads(
+        token_applyUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      applyUser = UserModel.objects.get(pk=applyUser_id)
       #sellEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
 
       applyUser.status = -3
@@ -2699,7 +2829,10 @@ class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
 
     if next.find('ToEditPermission') >=0: # リストで選択されたユーザーの設定を表示する
 
-      editedUser = UserModel.objects.get(pk=next.split('_')[1])
+      token_editedUser_id = next.split('|')[1]
+      editedUser_id = signing.loads(
+        token_editedUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      editedUser = UserModel.objects.get(pk=editedUser_id)
       print(f'editedUser={editedUser} in BuyUserAddView_admin')
 
       context = {
@@ -2714,7 +2847,11 @@ class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
       print(f'pass1 ここ通っているのか in BuyUserAddView_admin')
 
       loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.select_related('entity').get(pk=next.split('_')[1])
+
+      token_applyUser_id = next.split('|')[1]
+      applyUser_id = signing.loads(
+        token_applyUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      applyUser = UserModel.objects.select_related('entity').get(pk=applyUser_id)
       #buyEntity = LegalEntity.objects.get(pk=applyUser.entity_id)
 
       if applyUser.status == 1 or applyUser.status == -3:
@@ -2823,7 +2960,11 @@ class BuyUserAddView_admin(LoginRequiredMixin, generic.TemplateView):
 
       print(f'pass1 nextValue={next} after if next=ToRefuseUser def post BuyUserAddView_admin')
       loginUser = UserModel.objects.get(email=self.request.user)
-      applyUser = UserModel.objects.get(pk=next.split('_')[1])
+
+      token_applyUser_id = next.split('|')[1]
+      applyUser_id = signing.loads(
+        token_applyUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      applyUser = UserModel.objects.get(pk=applyUser_id)
 
       applyUser.status = -3
       applyUser.status_char = "Qnee否認済み"
@@ -2888,9 +3029,9 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
       return TemplateResponse(request, 'accounts/buyer/accountDelete_indiv.html', context)
 
     if loginUser.type2 == 2:
-      others = UserModel.objects.filter(~Q(pk=loginUser.pk), entity=loginUser.entity)
+      others = UserModel.objects.filter(~Q(pk=loginUser.id), entity=loginUser.entity)
       cnt_authorizedOthers = UserModel.objects.filter(
-        ~Q(pk=loginUser.pk), entity=loginUser.entity, canApproveAll=True).count()
+        ~Q(pk=loginUser.id), entity=loginUser.entity, canApproveAll=True).count()
 
       print(f'こことおるでしょ！ cnt_authorizedOthers={cnt_authorizedOthers}')
 
@@ -3003,7 +3144,11 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
       form_user = AccountDeleteForm_user(self.request.POST)
 
       loginUser = UserModel.objects.get(email=self.request.user)
-      targetUser_id = btnAction.split('_')[1]      
+
+      token_targetUser_id = btnAction.split('|')[1]
+      targetUser_id = signing.loads(
+        token_targetUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+
       try:
         targetUser = UserModel.objects.get(pk=targetUser_id)
       except ObjectDoesNotExist:
@@ -3013,7 +3158,7 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
 
       # 削除後も「すべての権限」を持つユーザーが1人以上残るか確認
       has_other_approver = UserModel.objects.filter(
-        ~Q(pk=targetUser.pk),
+        ~Q(pk=targetUser.id),
         entity=targetUser.entity,
         canApproveAll=True
       ).exists()
@@ -3080,7 +3225,7 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
       response = render(request, "accounts/buyer/accountDeleteDone.html", {})
 
       # レンダリングが終わった後にログアウト処理を行う
-      if targetUser_id == loginUser.pk:
+      if targetUser_id == loginUser.id:
         logout(request)
 
       return response
@@ -3094,7 +3239,10 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
       print(f'pass0 if ToDeleteOther in AccountDeleteView_buyer')
 
       loginUser = UserModel.objects.get(email=self.request.user)
-      targetUser_id = btnAction.split('_')[1]
+
+      token_targetUser_id = btnAction.split('|')[1]
+      targetUser_id = signing.loads(
+        token_targetUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
 
       try:
         targetUser = UserModel.objects.get(pk=targetUser_id)
@@ -3104,7 +3252,7 @@ class AccountDeleteView_buyer(LoginRequiredMixin, generic.TemplateView):
 
       # ユーザー退会により権限者が不在とならないようにする
       if UserModel.objects.filter(
-        ~Q(pk=targetUser.pk), entity=targetUser.entity, canApproveAll=True).exists() == False:
+        ~Q(pk=targetUser.id), entity=targetUser.entity, canApproveAll=True).exists() == False:
         messages.add_message(request, messages.ERROR,
           "退会前に、他のユーザーに「すべての権限」を付与してください。")
         
@@ -3185,9 +3333,9 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
       return TemplateResponse(request, 'accounts/seller/accountDelete_indiv.html', context)
 
     if loginUser.type2 == 2:
-      others = UserModel.objects.filter(~Q(pk=loginUser.pk), entity=loginUser.entity)
+      others = UserModel.objects.filter(~Q(pk=loginUser.id), entity=loginUser.entity)
       cnt_authorizedOthers = UserModel.objects.filter(
-        ~Q(pk=loginUser.pk), entity=loginUser.entity, canApproveAll=True).count()
+        ~Q(pk=loginUser.id), entity=loginUser.entity, canApproveAll=True).count()
 
       print(f'こことおるでしょ！ cnt_authorizedOthers={cnt_authorizedOthers}')
 
@@ -3330,12 +3478,15 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
       form_user = AccountDeleteForm_user(self.request.POST)
 
       loginUser = UserModel.objects.get(email=self.request.user)
-      targetUser_id = btnAction.split('_')[1]      
+
+      token_targetUser_id = btnAction.split('|')[1]      
+      targetUser_id = signing.loads(
+        token_targetUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
       targetUser = UserModel.objects.get(pk=targetUser_id)
 
       # 削除後も「すべての権限」を持つユーザーが1人以上残るか確認
       has_other_approver = UserModel.objects.filter(
-        ~Q(pk=targetUser.pk),
+        ~Q(pk=targetUser.id),
         entity=targetUser.entity,
         canApproveAll=True
       ).exists()
@@ -3407,7 +3558,7 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
         "accounts/seller/accountDeleteDone.html", {})
 
       # レンダリングが終わった後にログアウト処理を行う
-      if targetUser_id == loginUser.pk:
+      if targetUser_id == loginUser.id:
         logout(request)
 
       return response
@@ -3421,12 +3572,15 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
       print(f'pass0 if ToDeleteOther in AccountDeleteView_seller')
 
       loginUser = UserModel.objects.get(email=self.request.user)
-      targetUser_id = btnAction.split('_')[1]      
+
+      token_targetUser_id = btnAction.split('|')[1]
+      targetUser_id = signing.loads(
+        token_targetUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
       targetUser = UserModel.objects.get(pk=targetUser_id)
 
       # ユーザー退会により権限者が不在とならないようにする
       if UserModel.objects.filter(
-        ~Q(pk=targetUser.pk), entity=targetUser.entity, canApproveAll=True).exists() == False:
+        ~Q(pk=targetUser.id), entity=targetUser.entity, canApproveAll=True).exists() == False:
         messages.add_message(request, messages.ERROR,
           "退会前に、他のユーザーに「すべての権限」を付与してください。")
         
@@ -3478,7 +3632,6 @@ class AccountDeleteView_seller(LoginRequiredMixin, generic.TemplateView):
     print(f'pass どのボタンアクションにも該当せず！ in AccountDeleteView_seller')
 
 
-
 """ ① mypageから「ユーザーごとの権限」を確認・編集する """
 """ ② ユーザー追加時の権限設定の対応（def postでの対応） """
 class PermissionSetsView_buyer(LoginRequiredMixin, generic.View):
@@ -3508,13 +3661,73 @@ class PermissionSetsView_buyer(LoginRequiredMixin, generic.View):
 
   def post(self, request, **kwargs):  #selfはメソッドを呼んだインスタンス自体
 
+
     """ permmisionUpdata.htmlにおける「編集終わり」の後の処理 """
     next1 = self.request.POST.get('next1', None)
     if next1 != None:
-
+      print(f'next1={next1}')
+      print(f'self.timeout_seconds={self.timeout_seconds}')
       if next1.find('Edit') >=0: # リストで選択されたユーザーの設定を表示する
 
-        editedUser_id = loads(next1.split('_')[1], max_age=self.timeout_seconds)
+
+        
+        #print('--- デバッグ情報 ---')
+        #print('POST時 SECRET_KEY先頭10文字:', settings.SECRET_KEY[:10])
+        #print('POST時 USER_SELECT_SALT:', repr(USER_SELECT_SALT))
+#
+        ## 届いたトークンを、今の設定で再生成したトークンと比較（または復号テスト）
+        #try:
+        #    print('saltあり復号テスト:', loads(token, salt=USER_SELECT_SALT))
+        #except Exception as e:
+        #    print('saltあり復号失敗:', type(e), e)
+#
+        #try:
+        #    print('saltなし復号テスト:', loads(token))
+        #except Exception as e:
+        #    print('saltなし復号失敗:', type(e), e)
+        #print('--------------------')  
+
+
+        try:
+          # 1. 最大1回だけ分割し、トークン内の「_」による分断を防ぐ
+          _, token = next1.split('|', 1)
+
+          print(f'抽出されたtoken = {token}')
+
+          # 2. saltあり・なしのどちらで作られたトークンか判定する
+          for s in [USER_SELECT_SALT, ENTITY_SELECT_SALT,None]:
+            try:
+                val = signing.loads(token, salt=s)
+                print(f'【成功】salt={repr(s)} で復号できました -> 値={val}')
+            except Exception as e:
+                print(f'【失敗】salt={repr(s)} -> {type(e).__name__}: {e}')
+
+          # 3. 本来の復号処理
+          editedUser_id = signing.loads(
+            token,
+            salt=USER_SELECT_SALT,
+            max_age=self.timeout_seconds
+          )
+          # 2. dumps() と同じ salt を指定して復号する
+          editedUser_id = signing.loads(
+            token,
+            salt=USER_SELECT_SALT,
+            max_age=self.timeout_seconds
+          )
+        except SignatureExpired as e:
+            print(f'【期限切れ】SignatureExpired: {e}')
+            messages.error(request, 'セッションの有効期限が切れました。再度選択してください。')
+            return redirect('accounts:permissionSets_buyer')
+        except BadSignature as e:
+            print(f'【署名不一致】BadSignature: {e}')
+            messages.error(request, '不正なリクエストです（署名不一致）。')
+            return redirect('accounts:permissionSets_buyer')
+        except ValueError as e:
+            print(f'【形式エラー】ValueError: {e}')
+            messages.error(request, '不正なデータ形式です。')
+            return redirect('accounts:permissionSets_buyer')
+
+
         editedUser = UserModel.objects.get(pk=editedUser_id)
 
         init_dict = {
@@ -3536,8 +3749,11 @@ class PermissionSetsView_buyer(LoginRequiredMixin, generic.View):
 
       if next2.find('PermissionSet') >= 0: # ①②共通
 
-        editedUser_id = loads(next2.split('_')[1], max_age=self.timeout_seconds)
+        token_editedUser_id = next2.split('|')[1]
+        editedUser_id = signing.loads(
+          token_editedUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
         editedUser = UserModel.objects.get(editedUser_id)
+
         loginUser = UserModel.objects.get(email=self.request.user)
 
         char_canApproveAll = self.request.POST.get('canApproveAll', None)
@@ -3584,7 +3800,9 @@ class PermissionSetsView_buyer(LoginRequiredMixin, generic.View):
           editedUser.save()
 
           return HttpResponseRedirect(
-            reverse_lazy('accounts:userAdd_buyer', kwargs={'token': dumps(editedUser.pk)})) 
+            reverse_lazy(
+              'accounts:userAdd_buyer',
+              kwargs={'token': signing.dumps(editedUser.id, salt=USER_SELECT_SALT)})) 
 
 
         else:
@@ -3669,7 +3887,10 @@ class PermissionSetsView_seller(LoginRequiredMixin, generic.View):
 
       if next1.find('Edit') >=0: # リストで選択されたユーザーの設定を表示する
 
-        editedUser = UserModel.objects.get(pk=next1.split('_')[1])
+        token_editedUser_id = next1.split('|')[1]
+        editedUser_id = signing.loads(
+          token_editedUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        editedUser = UserModel.objects.get(pk=editedUser_id)
 
         char_canApproveAll = editedUser.canApproveAll
         char_canApproveChg = editedUser.canApproveChg
@@ -3692,7 +3913,10 @@ class PermissionSetsView_seller(LoginRequiredMixin, generic.View):
 
       if next2.find('PermissionSet') >= 0: # 選択されたユーザーの設定を更新
 
-        editedUser = UserModel.objects.get(pk=next2.split('_')[1])
+        token_editedUser_id = next2.split('|')[1]
+        editedUser_id = signing.loads(
+          token_editedUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        editedUser = UserModel.objects.get(pk=editedUser_id)
 
         char_canApproveAll = self.request.POST.get('canApproveAll', None)
         char_canApproveChg = self.request.POST.get('canApproveChg', None)
@@ -3781,7 +4005,10 @@ class PermissionSetsView_admin(LoginRequiredMixin, generic.View):
 
       if next1.find('Edit') >=0: # リストで選択されたユーザーの設定を表示する
 
-        editedUser = UserModel.objects.get(pk=next1.split('_')[1])
+        token_editedUser_id = next1.split('|')[1]
+        editedUser_id = signing.loads(
+          token_editedUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        editedUser = UserModel.objects.get(pk=editedUser_id)
 
         char_canApproveAll = editedUser.canApproveAll
         char_canApproveChg = editedUser.canApproveChg
@@ -3805,7 +4032,10 @@ class PermissionSetsView_admin(LoginRequiredMixin, generic.View):
       if next2.find('PermissionSet') >= 0: # 選択されたユーザーの設定を更新
         print(f'pass1 next2={next2} if next2.find(PermissionSet) def post in PermissionSettinsView_admin')
 
-        editedUser = UserModel.objects.get(pk=next2.split('_')[1])
+        token_editedUser_id = next2.split('|')[1]
+        editedUser_id = signing.loads(
+          token_editedUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        editedUser = UserModel.objects.get(pk=editedUser_id)
         print(f'editedUser={editedUser} in PermissionSetsView_admin')
 
         char_canApproveAll = self.request.POST.get('canApproveAll', None)
@@ -3947,8 +4177,13 @@ class MyPageView_buyer(LoginRequiredMixin, generic.DetailView):
       return HttpResponseNotAllowed("GET")
 
     # 「URLパラメーターがある場合」と「ない場合（ログインから）」に分ける   
-    if 'user_id' in self.kwargs:
-      loginUser = UserModel.objects.get(pk=self.kwargs['user_id'])
+    if 'token_user_id' in self.kwargs:
+
+      token_user_id = self.kwargs.get('token_user_id')
+      user_id = signing.loads(
+        token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      loginUser = UserModel.objects.get(pk=user_id)
+
     else:
       if self.request.user.is_authenticated:
         loginUser = UserModel.objects.get(email=self.request.user) 
@@ -4045,7 +4280,11 @@ class MyPageView_seller(LoginRequiredMixin, generic.DetailView):
 
     # 「URLパラメーターがある場合」と「ない場合（ログインから）」に分ける   
     try:
-      loginUser = UserModel.objects.get(pk=self.kwargs['user_id'])
+      token_user_id = self.kwargs.get('token_user_id')
+      user_id = signing.loads(
+        token_user_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+      loginUser = UserModel.objects.get(pk=user_id)
+
     except:
       print(f'request.user={request.user} def get in MyPageView_seller')
       loginUser = UserModel.objects.get(email=self.request.user) 
@@ -4109,7 +4348,8 @@ class BankAccountCreateView_before(LoginRequiredMixin, generic.TemplateView):
     print(f'token={token} def get in class BankAccountCreateView_before')
     
     try:
-      tx_id = loads(token, max_age=self.timeout_seconds)
+      tx_id = signing.loads(
+        token, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
       print(f'tx_id={tx_id}, def get in class BankAccountCreateView_before')
 
     except SignatureExpired:
@@ -4145,15 +4385,29 @@ class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
     # ①パートナーが前払いの承認時に口座未設定のことを認識すること
     # ②ユーザーが複数ゲストに参加可能とした場合にゲストを特定しなくて済む
 
-    try:
-      tx_id = self.kwargs.get('tx_id')
-      tx = QpayTx.objects.get(pk=tx_id)
+    token = self.kwargs.get('token') # メール経由でくる場合
+    token_tx_id = self.kwargs.get('token_tx_id')  #マイページ経由でくる場合
 
-      sellEntity = tx.sellEntity
+    if token:
+
+      try:
+        tx_id = signing.loads(
+          token, salt=TX_SELECT_SALT, max_age=self.timeout_seconds)
+      except SignatureExpired:
+        return HttpResponseBadRequest("時間切れです")
+      except BadSignature:
+        return HttpResponseBadRequest("不正なリクエストです")
+
+    elif token_tx_id:
+      tx_id = signing.loads(
+        token_tx_id, salt=TX_SELECT_SALT, max_age=self.timeout_seconds
+      )
+    else:
+      # ケース2: tokenもtoken_tx_idも渡されなかった場合
+      return HttpResponseBadRequest("不正なリクエストです")
     
-    except:
-      sellEntity = LegalEntity.objects.get(pk=sellUser.entity_id)
-
+    tx = QpayTx.objects.get(pk=tx_id)
+    sellEntity = LegalEntity.objects.get(pk=tx.sellEntity_id)
 
     print(f'pass1 def get in BankAccountV')
     if BankAccount.objects.filter(entity=sellEntity).exists(): # 受取口座が設定済みの場合
@@ -4205,8 +4459,16 @@ class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
       if WhichAccount.find('NewAccount') >= 0:
       
         print(f'pass2 別の口座設定 WhichAccount={WhichAccount} post in BankAccountCreateView')
-        sellUser = UserModel.objects.get(pk=WhichAccount.split('_')[1]) 
-        sellEntity = LegalEntity.objects.get(pk=WhichAccount.split('_')[2])
+
+        token_sellUser_id = WhichAccount.split('|')[1]
+        sellUser_id = signing.loads(
+          token_sellUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        sellUser = UserModel.objects.get(pk=sellUser_id) 
+
+        token_sellEntity_id = WhichAccount.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        sellEntity = LegalEntity.objects.get(pk=sellEntity_id)
 
         context = {
           'flag_step': 1,
@@ -4228,8 +4490,15 @@ class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
 
       if search.find('BankSearch') >= 0 or search.find('BranchSearch') >= 0:
 
-        sellUser = UserModel.objects.get(pk=search.split('_')[1]) 
-        sellEntity = LegalEntity.objects.get(pk=search.split('_')[2])
+        token_sellUser_id = search.split('|')[1]
+        sellUser_id = signing.loads(
+          token_sellUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        sellUser = UserModel.objects.get(pk=sellUser_id) 
+
+        token_sellEntity_id = search.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        sellEntity = LegalEntity.objects.get(pk=sellEntity_id)
 
         bankSearchInput = self.request.POST['name_bankSearchInput']
         branchSearchInput = self.request.POST.get('name_branchSearchInput', None)
@@ -4286,8 +4555,15 @@ class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
 
       if next.find('ToInputAccount') >= 0: # 口座名義・番号を入力する処理
 
-        sellUser = UserModel.objects.get(pk=next.split('_')[1]) 
-        sellEntity = LegalEntity.objects.get(pk=next.split('_')[2])
+        token_sellUser_id = next.split('|')[1]
+        sellUser_id = signing.loads(
+          token_sellUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        sellUser = UserModel.objects.get(pk=sellUser_id)
+
+        token_sellEntity_id = next.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        sellEntity = LegalEntity.objects.get(pk=sellEntity_id)
 
         form_bankSelect = BankSelectForm(self.request.POST)
         print(f'self.request.POST={self.request.POST}')
@@ -4384,8 +4660,15 @@ class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
 
       if next.find('ToConfirm') >= 0:
 
-        sellUser = UserModel.objects.get(pk=next.split('_')[1]) 
-        sellEntity = LegalEntity.objects.get(pk=next.split('_')[2])
+        token_sellUser_id = next.split('|')[1]
+        sellUser_id = signing.loads(
+          token_sellUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        sellUser = UserModel.objects.get(pk=sellUser_id) 
+
+        token_sellEntity_id = next.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        sellEntity = LegalEntity.objects.get(pk=sellEntity_id)
         print(f'next={next}')
 
         form_bankAccount = BankAccountForm(self.request.POST)
@@ -4413,8 +4696,15 @@ class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
 
       if next.find('BackToSelect') >= 0:
 
-        sellUser = UserModel.objects.get(pk=next.split('_')[1]) 
-        sellEntity = LegalEntity.objects.get(pk=next.split('_')[2])
+        token_sellUser_id = next.split('|')[1]
+        sellUser_id = signing.loads(
+          token_sellUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        sellUser = UserModel.objects.get(pk=sellUser_id) 
+
+        token_sellEntity_id = next.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        sellEntity = LegalEntity.objects.get(pk=sellEntity_id)
 
         #init_dict = {         
         #  'bankSelect': self.request.POST.get('bankSelect', None),
@@ -4448,8 +4738,15 @@ class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
 
       if next.find('Register') >= 0: # 口座名義・番号を登録する処理
 
-        sellUser = UserModel.objects.get(pk=next.split('_')[1]) 
-        sellEntity = LegalEntity.objects.get(pk=next.split('_')[2])
+        token_sellUser_id = next.split('|')[1]
+        sellUser_id = signing.loads(
+          token_sellUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        sellUser = UserModel.objects.get(pk=sellUser_id)
+
+        token_sellEntity_id = next.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        sellEntity = LegalEntity.objects.get(pk=sellEntity_id)
 
         form_bankAccount = BankAccountForm(self.request.POST)
         
@@ -4509,8 +4806,15 @@ class BankAccountCreateView(LoginRequiredMixin, generic.CreateView):
       """ 口座名義・番号の入力に戻る（flag_step：3 ⇒ 2） """
       if next.find('BackToInput') >= 0:
 
-        sellUser = UserModel.objects.get(pk=next.split('_')[1]) 
-        sellEntity = LegalEntity.objects.get(pk=next.split('_')[2])
+        token_sellUser_id = next.split('|')[1]
+        sellUser_id = signing.loads(
+          token_sellUser_id, salt=USER_SELECT_SALT, max_age=self.timeout_seconds)
+        sellUser = UserModel.objects.get(pk=sellUser_id)
+
+        token_sellEntity_id = next.split('|')[2]
+        sellEntity_id = signing.loads(
+          token_sellEntity_id, salt=ENTITY_SELECT_SALT, max_age=self.timeout_seconds)
+        sellEntity = LegalEntity.objects.get(pk=sellEntity_id)
 
         bankCode = self.request.POST.get('bankCode')
         bankName = self.request.POST.get('bankName')
@@ -4696,13 +5000,14 @@ class ProfileEditView_buyer(LoginRequiredMixin, generic.UpdateView):
       }
       return TemplateResponse(self.request, 'accounts/buyer/profileEdit.html', context)
 
-
+    print(f'pass0 status=1のデータ有無の判定前')
     """ 既に申請中（status=1）の場合 """
     if CorpInfo.objects.filter(applyEntity=entity, status=1).exists():
+      print(f'pass0 status=1のデータ有無の判定後')
 
       corpInfo = CorpInfo.objects.select_related(
         'applyUser','applyEntity').get(applyEntity=entity, status=1)
-
+      
       init_dict = {
         'entityname' : entity.entityname,
         'representative' : entity.representative,
@@ -4801,7 +5106,9 @@ class ProfileEditView_buyer(LoginRequiredMixin, generic.UpdateView):
 
         if actionBtn.find('ToDropUpdate') >= 0:
 
-          corpInfo_id = actionBtn.split('_')[1]
+          token_corpInfo_id = actionBtn.split('|')[1]
+          corpInfo_id = signing.loads(
+            token_corpInfo_id, salt=CORPINFO_SELECT_SALT, max_age=self.timeout_seconds)
           print(f'pass3 corpInfo_id={corpInfo_id} after ToDoropUpdate')
 
           corpInfo = CorpInfo.objects.get(pk=corpInfo_id)
@@ -4989,7 +5296,7 @@ class ProfileEditView_buyer(LoginRequiredMixin, generic.UpdateView):
           for eachUser in qneeUsers:
 
             context1 = {
-              'token': dumps(corpInfo.pk), 
+              'token': signing.dumps(corpInfo.id, salt=CORPINFO_SELECT_SALT), 
               'qneeUser': eachUser,
               'applyEntityname': corpInfo.applyEntity.entityname,
               'afterLogin': 'corpInfoApply',}
@@ -5379,30 +5686,31 @@ class ProfileEditView_seller(LoginRequiredMixin, generic.UpdateView):
         return HttpResponseRedirect(reverse_lazy('accounts:profileEdit_seller'))
       
 
-class CorpInfoUpdatePreView_admin(LoginRequiredMixin, generic.TemplateView):
-
-  " 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
-  " tokenをapplyUser_idに変換して、CorpInfoUpdateView_adminを呼ぶ "
-
-  login_url = '/accounts/login_admin/'
-  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*72)
-
-  def get(self, request, *args, **kwargs):
-  
-    try:
-      token_corpInfoID = self.kwargs.get('token')    # URLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）   
-      corpInfo_id = loads(token_corpInfoID, max_age=self.timeout_seconds)
-      corpInfo = CorpInfo.objects.get(pk=corpInfo_id)
-
-    except SignatureExpired:
-      return HttpResponseBadRequest()
-
-    #tokenが間違っている
-    except BadSignature:
-      return HttpResponseBadRequest()
-
-    return HttpResponseRedirect(
-      reverse_lazy('accounts:corpInfoUpdate_admin', kwargs={'corpInfo_id': corpInfo.id}))
+#class CorpInfoUpdatePreView_admin(LoginRequiredMixin, generic.TemplateView):
+#
+#  " 案内されたメールからアプリに入ってユーザー追加の承認をする場合の入口 "
+#  " tokenをapplyUser_idに変換して、CorpInfoUpdateView_adminを呼ぶ "
+#
+#  login_url = '/accounts/login_admin/'
+#  timeout_seconds = getattr(settings,  'ACTIVATION_TIMEOUT_SECONDS', 60*60*72)
+#
+#  def get(self, request, *args, **kwargs):
+#  
+#    try:
+#      token_corpInfoID = self.kwargs.get('token')    # URLから<token>（暗号化されたuser_id）を取り出す（kwargsはdict型）   
+#      corpInfo_id = signing.loads(
+#        token_corpInfoID, salt=CORP_SELECT_SALT, max_age=self.timeout_seconds)
+#      corpInfo = CorpInfo.objects.get(pk=corpInfo_id)
+#
+#    except SignatureExpired:
+#      return HttpResponseBadRequest()
+#
+#    #tokenが間違っている
+#    except BadSignature:
+#      return HttpResponseBadRequest()
+#
+#    return HttpResponseRedirect(
+#      reverse_lazy('accounts:corpInfoUpdate_admin', kwargs={'corpInfo_id': corpInfo.id}))
   
 
 class CorpInfoUpdateView_admin(LoginRequiredMixin, generic.TemplateView):
@@ -5424,7 +5732,9 @@ class CorpInfoUpdateView_admin(LoginRequiredMixin, generic.TemplateView):
 
     try: # CorpInfoUpdatePreView_admin経由（corpInfo_idの指定がある場合）
 
-      corpInfo_id = self.kwargs.get('corpInfo_id')
+      token_corpInfo_id = self.kwargs.get('token_corpInfo_id')
+      corpInfo_id = signing.loads(
+        token_corpInfo_id, salt=CORPINFO_SELECT_SALT, max_age=self.timeout_seconds)
       corpInfo = CorpInfo.objects.select_related(
         'applyUser', 'applyEntity').get(pk=corpInfo_id)
 
@@ -5485,7 +5795,9 @@ class CorpInfoUpdateView_admin(LoginRequiredMixin, generic.TemplateView):
     actionBtn = self.request.POST.get('actionBtn', None)
     if actionBtn.find('ToApproveUpdate') >= 0:
 
-      corpInfo_id = actionBtn.split('_')[1]
+      token_corpInfo_id = actionBtn.split('|')[1]
+      corpInfo_id = signing.loads(
+        token_corpInfo_id, salt=CORPINFO_SELECT_SALT, max_age=self.timeout_seconds)
       print(f'corpInfo_id={corpInfo_id}')
       corpInfo = CorpInfo.objects.select_related('applyUser', 'applyEntity').get(pk=corpInfo_id)
       
@@ -5537,7 +5849,10 @@ class CorpInfoUpdateView_admin(LoginRequiredMixin, generic.TemplateView):
     if actionBtn.find('ToSendback1') >= 0:
       
       print(f'actionBtn={actionBtn}')
-      corpInfo_id = actionBtn.split('_')[1]
+      token_corpInfo_id = actionBtn.split('|')[1]
+      corpInfo_id = signing.loads(
+        token_corpInfo_id, salt=CORPINFO_SELECT_SALT, max_age=self.timeout_seconds)
+
       #corpInfo = CorpInfo.objects.select_related('applyUser', 'applyEntity').get(pk=corpInfo_id)
       
       context = {
@@ -5549,7 +5864,10 @@ class CorpInfoUpdateView_admin(LoginRequiredMixin, generic.TemplateView):
 
     if actionBtn.find('ToSendback2') >= 0:
 
-      corpInfo_id = actionBtn.split('_')[1]
+      token_corpInfo_id = actionBtn.split('|')[1]
+      corpInfo_id = signing.loads(
+        token_corpInfo_id, salt=CORPINFO_SELECT_SALT, max_age=self.timeout_seconds)
+
       print(f'corpInfo_id={corpInfo_id}')
       corpInfo = CorpInfo.objects.select_related('applyUser', 'applyEntity').get(pk=corpInfo_id)
 

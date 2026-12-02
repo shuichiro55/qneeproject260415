@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load accounts_filter %}
 
 {% block content %}
 {% csrf_token %}
@@ -54,7 +55,7 @@
             {% if loginUser.canApproveAll == True %}
               <button type="submit"
                 class="py-1 btn btn-outline-primary bg-white rounded-3 shadow-sm"
-                name="next1" value="Edit_{{loginUser.id}}">
+                name="next1" value="Edit|{{loginUser.id|to_token_user}}">
                 権限を編集</button>
             {% else %}
               <span class="d-inline-block" tabindex="0"
@@ -63,7 +64,7 @@
                 title="編集権限がありません">
                 <button type="submit"
                   class="py-1 btn btn-outline-primary bg-white rounded-3 shadow-sm"
-                  name="next1" value="Edit_{{loginUser.id}}" disabled>
+                  name="next1" value="Edit|{{loginUser.id|to_token_user}}" disabled>
                   権限を編集</button>
               </span>
             {% endif %}
@@ -179,7 +180,7 @@
                   <button type="submit"
                     class="btn btn-outline-primary rounded-3 py-1"
                     style="--bs-btn-bg: #ffffff;"
-                    name="next1" value="Edit_{{eachUser.id}}">
+                    name="next1" value="Edit|{{eachUser.id|to_token_user}}">
                     <i class="bi bi-pencil-square me-1"></i>
                     権限を編集</button>
                     <!-- リストでは「name="next1"」とし、編集画面では「name="next2"」とする-->
@@ -191,7 +192,7 @@
                     <button type="submit"
                       class="btn btn-outline-primary rounded-3 py-1"
                       style="--bs-btn-bg: #ffffff;"
-                      name="next1" value="Edit_{{eachUser.id}}" disabled>
+                      name="next1" value="Edit|{{eachUser.id|to_token_user}}" disabled>
                       <i class="bi bi-pencil-square me-1"></i>
                       権限を編集</button>
                   </span>

@@ -1,0 +1,167 @@
+{% extends "admin/index/base_qconnect.html" %}
+
+{% load bootstrap_icons %}
+
+{% block content %}
+
+<div class="authentication-bg min-vh-100 py-4">
+  <div class="container">
+
+    <!-- メッセージ表示 -->
+    {% if messages %}
+    <div class="row justify-content-center mb-3">
+      <div class="col-lg-10">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} py-2 mb-2 rounded-2 shadow-sm" role="alert">
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ヘッダー＆ユーザー情報（被り防止のため上部に配置） -->
+    <div class="row justify-content-center mb-4">
+      <div class="col-lg-10">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center bg-white p-3 rounded-3 shadow-sm border">
+          <div class="d-flex align-items-center mb-2 mb-md-0">
+            <span class="me-2">{% bs_icon 'menu-app' color='deeppink' size='2em' %}</span>
+            <h4 class="mb-0 fw-bold text-secondary">操作メニュー</h4>
+          </div>
+          <div class="text-md-end border-top border-md-0 pt-2 pt-md-0">
+            <span class="badge bg-light text-secondary border me-1">ログイン中</span>
+            <span class="fw-bold text-dark small">{{ loginUser.personname }}さん</span>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ user.email }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- メインメニュー（PC：3列 / タブレット：2列 / スマホ：1列） -->
+    <div class="row justify-content-center">
+      <div class="col-lg-10">
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+
+          <!-- 1. QPAYインボックス -->
+          <div class="col">
+            <form method="GET" action="{% url 'qpay:txInbox' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="ApproveQpay" class="card h-100 w-100 text-start border-0 shadow-sm rounded-3 p-3 btn btn-outline-light text-dark position-relative hover-card">
+                {% if cnt_toBePayed_qpay >= 1 %}
+                <span class="position-absolute top-0 end-0 m-3 badge rounded-pill bg-danger fs-6">
+                  {{ cnt_toBePayed_qpay }}
+                </span>
+                {% endif %}
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 bg-primary bg-opacity-10 me-3">
+                    {% bs_icon 'inbox' color='cornflowerblue' size='1.8em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold">QPAYインボックス</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">受信したQPAYデータの確認・承認を行います。</p>
+              </button>
+            </form>
+          </div>
+
+          <!-- 2. 取引履歴・書類発行 -->
+          <div class="col">
+            <form method="GET" action="{% url 'qpay:txList_admin' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="Issue" class="card h-100 w-100 text-start border-0 shadow-sm rounded-3 p-3 btn btn-outline-light text-dark hover-card">
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 bg-primary bg-opacity-10 me-3">
+                    {% bs_icon 'receipt-cutoff' color='cornflowerblue' size='1.8em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold">取引履歴・書類発行</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">過去の取引・契約状況の確認や各種書類を発行します。</p>
+              </button>
+            </form>
+          </div>
+
+          <!-- 3. パートナー清算情報 -->
+          <div class="col">
+            <form method="GET" action="{% url 'qpay:clearingList_admin' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="ApplyQpay" class="card h-100 w-100 text-start border-0 shadow-sm rounded-3 p-3 btn btn-outline-light text-dark hover-card">
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 bg-primary bg-opacity-10 me-3">
+                    {% bs_icon 'wallet2' color='cornflowerblue' size='1.8em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold">パートナー清算情報</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">パートナーごとの清算ステータスを確認します。</p>
+              </button>
+            </form>
+          </div>
+
+          <!-- 4. 招待エージェント -->
+          <div class="col">
+            <form method="GET" action="{% url 'send:invitationAgt' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="Send" class="card h-100 w-100 text-start border-0 shadow-sm rounded-3 p-3 btn btn-outline-light text-dark hover-card">
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 bg-primary bg-opacity-10 me-3">
+                    {% bs_icon 'envelope' color='cornflowerblue' size='1.8em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold">招待エージェント</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">新規エージェントへの招待案内を送信します。</p>
+              </button>
+            </form>
+          </div>
+
+          <!-- 5. 設定・承認 -->
+          <div class="col">
+            <form method="GET" action="{% url 'accounts:settings_admin' %}" class="h-100 js-submit-form">
+              <button type="submit" name="next" value="InfoEdit" class="card h-100 w-100 text-start border-0 shadow-sm rounded-3 p-3 btn btn-outline-light text-dark position-relative hover-card">
+                {% if cnt_toBeApproved_add >= 1 or cnt_toBeApproved_info >= 1 %}
+                <span class="position-absolute top-0 end-0 m-3 badge rounded-pill bg-danger fs-6">
+                  {{ cnt_toBeApproved_add|add:cnt_toBeApproved_info }}
+                </span>
+                {% endif %}
+                <div class="d-flex align-items-center mb-2">
+                  <div class="p-2 rounded-3 bg-primary bg-opacity-10 me-3">
+                    {% bs_icon 'gear' color='cornflowerblue' size='1.8em' %}
+                  </div>
+                  <h5 class="card-title mb-0 fw-bold">設定・承認</h5>
+                </div>
+                <p class="card-text text-muted small mb-0">ユーザー追加や会社情報変更の承認・各種設定を行います。</p>
+              </button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ホバー時のちょっとしたアニメーション用CSS -->
+<style>
+  .hover-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    background-color: #fff;
+  }
+  .hover-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 .5rem 1rem rgba(0,0,0,.12)!important;
+    background-color: #f8faff;
+  }
+</style>
+
+{% endblock %}
+
+
+{% block extrajs %}
+
+<script>
+//「defer」は、HTMLの解析と並行してJavaScriptの読み込みを裏側で進め、
+// HTMLの読み込み（パース）がすべて完了してからスクリプトを実行します。
+//deferを指定しない場合、ブラウザはJavaScriptの読み込みと実行が終わるまで
+// HTMLの読み込みを一時停止
+
+document.addEventListener('DOMContentLoaded', function() {
+
+});
+
+</script>
+
+{% endblock %}

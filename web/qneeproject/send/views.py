@@ -22,17 +22,8 @@ from django.contrib import messages
 import json
 
 from .form import AddListSelectForm, UserEntryForm, InvitationForm, RepeatSetForm
-#from .form import CSVUploadForm, ImportExportForm #小原さん作成
-#from django.http import JsonResponse
-
-#from django.utils import timezone
-#import calendar
-#import datetime
-
-#from dateutil.relativedelta import relativedelta
-#from django.contrib import messages
-#from django.core.paginator import Paginator
-#from django.core.mail import EmailMessage
+#from .templatetags.send_filter import \
+#  USER_SELECT_SALT, ENTITY_SELECT_SALT, TX_SELECT_SALT, FORM_SELECT_SALT
 
 import datetime
 import calendar

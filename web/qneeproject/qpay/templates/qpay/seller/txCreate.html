@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load qpay_filter %}
 
 {% block content %}
 
@@ -175,7 +176,7 @@
 
               <button type="submit" class="btn btn-primary w-50 ms-1"
                 name="next"
-                value="ToConfirm_{{sellUser.id}}_{{sellEntity.id}}">
+                value="ToConfirm|{{sellUser.id|to_token_user}}|{{sellEntity.id|to_token_entity}}">
                 入力内容確認へ
               </button>
             </div>
@@ -203,7 +204,7 @@
       <div class="row justify-content-center mt-3">
         <div class="col-12 col-md-8 col-lg-6">
 <form method="POST" action="{% url 'qpay:txCreate' %}"
-  class="p-4 px-sm-5 bg-white border-top rounded-3 shadow" enctype="multipart/form-data">
+  class="p-4 px-md-4 px-lg-5 bg-white border-top rounded-3 shadow" enctype="multipart/form-data">
   {% csrf_token %}
 
   <!-- 申請基本情報 -->
@@ -305,13 +306,13 @@
     <button type="submit"
       class="btn btn-outline-primary w-50 px-0"
       name="next"
-      value="BackToInput_{{sellUser.id}}_{{sellEntity.id}}_{{tx.id}}">
+      value="BackToInput|{{sellUser.id|to_token_user}}|{{sellEntity.id|to_token_entity}}|{{tx.id|to_token_tx}}">
       戻る
     </button>
     <button type="submit"
       class="btn btn-primary w-50 ms-2 px-0"
       name="next"
-      value="ToEvidenceSelect_{{sellUser.id}}_{{sellEntity.id}}_{{tx.id}}">
+      value="ToEvidenceSelect|{{sellUser.id|to_token_user}}|{{sellEntity.id|to_token_entity}}|{{tx.id|to_token_tx}}">
       証明書アップロードへ
     </button>
   </div>

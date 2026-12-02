@@ -2,6 +2,7 @@
 
 {% load bootstrap_icons %}
 {% load humanize %}
+{% load qpay_filter %}
 
 {% block content %}
 
@@ -96,7 +97,7 @@
                       <td {% if item.txStatus <= 3 %} rowspan="2" {% else %} rowspan="3" {% endif %} 
                         style="width:70px;
                         vertical-align:middle; text-align:center">
-                        <a href="{% url 'qpay:txInboxDetail' item.id %}"
+                        <a href="{% url 'qpay:txInboxDetail' item.id|to_token_tx %}"
                           class="btn btn-outline-primary px-1 w-100">移る</a>
                       </td>
                     </tr>
@@ -234,7 +235,7 @@
                       <td {% if item.txStatus <= 3 %} rowspan="2" {% else %} rowspan="3" {% endif %} 
                         style="width:70px;
                         vertical-align:middle; text-align:center">
-                        <a href="{% url 'qpay:txInboxDetail' item.id %}"
+                        <a href="{% url 'qpay:txInboxDetail' item.id|to_token_tx %}"
                           class="btn btn-outline-primary px-1 w-100">移る</a>
                       </td>
                     </tr>

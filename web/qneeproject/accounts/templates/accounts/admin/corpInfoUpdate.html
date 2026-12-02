@@ -62,14 +62,14 @@
                 <button type="submit" class="btn btn-outline-primary bg-light rounded-3 shadow-sm py-0"
                   style="width: 100px"
                   name="actionBtn"
-                  value="ToSendback1_{{item.id}}"
+                  value="ToSendback1|{{item.id}}"
                   {% if item.status == 2 %} disabled {% endif %}>
                   差戻</button>
 
                 <button type="submit" class="btn btn-outline-primary shadow-sm rounded-3 py-0"
                   style="width: 100px"
                   name="actionBtn"
-                  value="ToApproveUpdate_{{item.id}}">
+                  value="ToApproveUpdate|{{item.id}}">
                   承認</button>
 
               </div>
@@ -214,13 +214,13 @@
                 <button type="submit" class="btn btn-outline-primary bg-light rounded-3 shadow-sm py-0"
                   style="width: 100px"
                   name="actionBtn"
-                  value="ToSendback1_{{item.id}}" >
+                  value="ToSendback1|{{item.id}}" >
                   差戻</button>
 
                 <button type="submit" class="btn btn-outline-primary shadow-sm rounded-3 py-0"
                   style="width: 100px"
                   name="actionBtn"
-                  value="ToApproveUpdate_{{item.id}}">
+                  value="ToApproveUpdate|{{item.id}}">
                   承認</button>
 
               </div>
@@ -455,7 +455,7 @@
                 <button type="submit"
                 class="btn btn-primary w-50 shadow-sm"
                 name="actionBtn"
-                value="ToSendback2_{{corpInfo_id}}">
+                value="ToSendback2|{{corpInfo_id}}">
                 差戻を実行</button>
 
               </div>
